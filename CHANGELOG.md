@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Changed
+
+- On hybrid CPUs with fewer than `Smp + 2` performance-core threads (for example 4P + E/LP-E chips),
+  the launcher now uses tiered placement instead of pinning the whole QEMU process to the
+  performance cores: guest AP vCPU threads (`CPU 0..N-1/TCG`) and the QEMU main thread are given
+  performance-core CPU Sets, while graphics (`reims-vgpu`/`metal2vulkan`), I/O and SEP threads stay
+  unpinned on cores sharing the performance-core last-level cache. Whole-process pinning is kept
+  when performance cores have room (`>= Smp + 2`) or when `-Extra` overrides machine/CPU/thread
+  naming options. `-AllCores` still disables pinning.
+
 ## 0.5.2 — 2026-12-07
 
 ### Added
