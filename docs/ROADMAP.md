@@ -857,8 +857,16 @@ first.
       the restored phone made iOS start it and SpringBoard again, and still no frame came:
       what is missing is not only what the display server made, but what the kernel's
       driver set up with the device at the start (its registers, its command ring, its
-      memory mappings), all of which is held by reims-vgpu on the Windows side. That is the
-      part to save and bring back first.
+      memory mappings), all of which is held by reims-vgpu on the Windows side. reims-vgpu
+      can already hand out that state and take it back (`rvg_device_will_suspend` and the
+      calls after it), which QEMU never calls. In a last test QEMU called them: suspend
+      before the save (428 bytes of state), resume after the load. The device accepted the
+      state, and the restored iOS made textures, pipelines and render passes on the GPU
+      again. Still no frame reached the window, with or without a restart of the display
+      server. The part left is the second device, the one that maps the guest's IOSurfaces:
+      it has no suspend state, and writing its ring registers again was not enough. Next:
+      give that device a state of its own (its registers, counters and the mapped ids), then
+      shorten the save.
 - Not planned: iOS 16. It has no driver for the paravirtual GPU, only for a real iPhone's GPU,
   so it would be drawn by the CPU, which is no use for games (asked on 2026-12-11).
 
