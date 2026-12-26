@@ -46,6 +46,9 @@ Why the model picks on it is not something Microsoft says. Likely reasons: the i
 file that few people have downloaded (the report came within hours of the release); it is a packed installer; and its
 shortcuts start PowerShell scripts without a console window, which malware does too.
 
+On 2026-12-25 the same user downloaded the 0.5.71 installer with Defender on: same SHA-256, no finding in a full scan.
+Windows SmartScreen still warned that the app is not recognised, as it does for an installer that is not code-signed.
+
 What you can do:
 
 - Compare the file with the release. GitHub shows the SHA-256 of each file on the

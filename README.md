@@ -134,8 +134,9 @@ places on the screen ([game controls](docs/guide/game-controls.md)); no controll
 - **Tested by us on one PC, with an NVIDIA card.** AMD and Intel cards are known only from users' reports; see
   the [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus). Processors without AVX (before 2011) work
   from 0.5.70 but were only simulated here ([issue 58](https://github.com/atomsprout/vphone-windows/issues/58)).
-- **Microsoft Defender has removed the installer on one user's PC** as `Trojan:Win32/Wacatac.B!ml`
-  ([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)); see
+- **Microsoft Defender removed the 0.5.66 installer on one user's PC** as `Trojan:Win32/Wacatac.B!ml`
+  ([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)); with 0.5.71 it no longer did. The installer is not
+  code-signed, so SmartScreen warns about it; see
   [Troubleshooting](docs/guide/troubleshooting.md#defender-removes-the-installer).
 - **The window is drawn by a helper process.** If that helper is closed forcibly, the picture
   goes away while iOS keeps running. `vphone.cmd -Stop` still shuts it down cleanly.

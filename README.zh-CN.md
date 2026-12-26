@@ -86,7 +86,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 - **新镜像里定位服务是关的。** 手机没有 GPS。**Phone > Set location...**(设置位置)会打开定位服务并设一个位置;**Phone > Use this PC's location** 会设成 Windows 给这台电脑的位置。之后天气会弹一次授权。
 - **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做手机要下载 13.5 GB、需要约 75 GiB 空间,在测试机上约 40 分钟,电脑或网络慢会更久([时间花在哪里](docs/guide/phone-folder.md#how-long-it-takes),英文)。
 - **我们只在一台装 NVIDIA 显卡的电脑上测过。** AMD 和 Intel 显卡的情况只来自用户报告,见 [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus)(英文)。没有 AVX 的处理器(2011 年以前)从 0.5.70 起可用,但这里只做过模拟测试([issue 58](https://github.com/atomsprout/vphone-windows/issues/58))。
-- **有一位用户的 Microsoft Defender 把安装包当成 `Trojan:Win32/Wacatac.B!ml` 删掉了**([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)),见[排错](docs/guide/troubleshooting.md#defender-removes-the-installer)(英文)。
+- **有一位用户的 Microsoft Defender 把 0.5.66 安装包当成 `Trojan:Win32/Wacatac.B!ml` 删掉了**([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)),0.5.71 已不再报毒。安装包没有代码签名，所以 SmartScreen 会提示;见[排错](docs/guide/troubleshooting.md#defender-removes-the-installer)(英文)。
 - **窗口由一个辅助进程绘制。** 如果这个辅助进程被强行关掉,画面会消失,但 iOS 还在运行。这时 `vphone.cmd -Stop` 仍然可以正常关机。
 - **长时间测试很少。** 两个游戏由脚本连续玩两小时没有崩溃(0.5.59,2026-12-21);更长的没有试过。
 - 图形库里的 Windows 代码是新写的,只审过一部分。

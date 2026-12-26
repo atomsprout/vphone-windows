@@ -35,7 +35,6 @@ Open issues on 2026-12-25:
 
 | Issue | What | State |
 |---|---|---|
-| [64](https://github.com/atomsprout/vphone-windows/issues/64) | Microsoft Defender removed the 0.5.66 installer | Looks like a false alarm ([what was checked](guide/troubleshooting.md#defender-removes-the-installer)); to be reported to Microsoft |
 | [58](https://github.com/atomsprout/vphone-windows/issues/58) | Making a phone stops on a Xeon E5645 of 2010 | Fixed in 0.5.70: the emulator used an AVX instruction. Waiting for the reporter |
 | [56](https://github.com/atomsprout/vphone-windows/issues/56) | Sending the ramdisk to an iPhone Duo fails | Asked to try 0.5.70; 0.5.67 and 0.5.70 fixed two faults that may be this one, not confirmed |
 | [52](https://github.com/atomsprout/vphone-windows/issues/52) | Purple blocks in a Flutter app on an Intel Arc | Probably fixed by 0.5.53; waiting for the reporter |
@@ -48,7 +47,7 @@ tried it.
 
 | | Theme | Done when |
 |---|---|---|
-| 1 | A download that Windows trusts | The installer is reported to Microsoft as wrongly detected, and it is decided whether releases are code-signed (free for open source at SignPath, or bought) |
+| 1 | A download that Windows trusts | It is decided whether releases are code-signed (free for open source at SignPath, or bought). Defender's detection of 0.5.66 (issue 64) was gone for its reporter with 0.5.71; SmartScreen still warns about an unsigned installer |
 | 2 | The new maker on other PCs | Several users have made a phone with 0.6.0, and what stops others is found and fixed. Then the way in WSL can go |
 | 3 | A smaller first download | Only if it is possible to fetch parts of Apple's firmware: a phone uses about 9 of the 12 GB. Looked into and decided |
 
