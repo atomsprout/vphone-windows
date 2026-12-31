@@ -57,6 +57,16 @@ Why 0.6.3: on 2026-12-30 a different design that does not install iOS at all (iB
 for XNU) imported its firmware in about 2 minutes on the test PC. Ours runs Apple's own kernel and needs a real disk,
 which is why apps that crashed there (osu! and RetroArch) run here, but it is also why making a phone takes 15 minutes.
 
+Left open by 0.6.2 (added 2026-12-31), to be done alongside 0.6.3:
+
+- Paste by hand in an iOS text field after copying on the PC, and copy by hand in iOS; 0.6.2 checked the clipboard with
+  real focus changes and control calls, not with iOS's own menu. Only text is shared; pictures are not planned.
+- Click the window's **Shut down** menu item and time it; it runs the same code as `-Stop`, which was timed.
+- What is left of a shutdown (about 4 to 5 s of iOS stopping its services, 3 s of unmounting and the SEP, 2 s for the
+  emulator to exit) is left as it is unless a cause is found as CommCenter was.
+- Issue 69: why `duetexpertd` cannot open its data vault, if it can be found without changing iOS.
+- Issues 58, 56, 65 and 66: whatever their reporters send.
+
 Also open, without a version: a smaller first download, only if it is possible to fetch parts of Apple's firmware (a phone
 uses about 9 of the 12 GB); the way in WSL can go once enough users have made a phone without it.
 
