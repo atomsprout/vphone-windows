@@ -31,6 +31,8 @@ maker (32 minutes, the 12.3 GB download included):
   typed by hand in iOS, and the **Shut down** item of the window, were not tried; `vphone.cmd -Stop` was.
 - Issue 69's `duetexpertd` reports ("Failed to initialize datavault for DuetExpertCenterAsset") appear on this
   iPhone 16 too: 26 in a few hours after the first start. The phone stayed usable.
+- The installer, installed over 0.6.1, then `tools/smoke.py` on that phone: iOS answered after 80 s, Settings and
+  Safari opened and kept running, no crash or refused line in the emulator's log, shutdown 10 s.
 
 ## 0.6.1 — 2026-12-27
 
