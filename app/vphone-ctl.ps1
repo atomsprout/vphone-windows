@@ -207,6 +207,18 @@ function Invoke-Vphoned([string]$Name, $Arguments = @{}, [int]$TimeoutMs = 40000
 # The phone's ring/silent switch (an iPhone 16's Action button set to Silent Mode): HID telephony
 # page 11, usage 45. Each press switches Silent Mode, as on the phone. iOS refuses vphoned's own
 # "mute" button, which mutes the media volume instead.
+# Before a shutdown (0.6.2): CommCenter, the cellular service, has no modem to talk to in the
+# virtual phone and sometimes does not stop when launchd asks; launchd then waits 14 seconds
+# before it kills it, and the shutdown takes about 21 s instead of about 9 (measured 2026-12-31).
+# Killing it first is what launchd would do in the end. Best effort: a failure changes nothing.
+function Stop-VphoneCommCenter {
+    try {
+        $list = Invoke-Vphoned 'processes.list' @{ filter = 'CommCenter' } 5000
+        foreach ($p in @($list.processes)) {
+            if ($p.name -ceq 'CommCenter' -and [int]$p.pid -gt 1) { [void](Invoke-Vphoned 'processes.kill' @{ pid = [int]$p.pid; signal = 'KILL'; force = $true } 5000) }
+        }
+    } catch {}
+}
 function Switch-SilentMode {
     [void](Invoke-Vphoned 'input.hid' @{ page = 11; usage = 45; down = $true })
     Start-Sleep -Milliseconds 100
@@ -947,6 +959,8 @@ namespace VPhone {
         }
         [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        // Moves on with every change of Windows' clipboard, by any program.
+        [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();
         [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool repaint);
         [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
@@ -1029,6 +1043,7 @@ namespace VPhone {
                 width = $st.normalClientSize.Width
                 height = $st.normalClientSize.Height
                 zoomMode = $st.zoomMode
+                clipboard = [bool]($st.clipboard -ne $false)
             } | ConvertTo-Json -Compress | Set-Content -LiteralPath $settingsFile -Encoding UTF8 -ErrorAction Stop
         } catch { $state.Text = 'Could not save window choice: ' + $_.Exception.Message }
     }.GetNewClosure()
@@ -1233,7 +1248,7 @@ namespace VPhone {
     # meanwhile. $later runs $what there (its own text, so it sees only its arguments and the
     # functions below), then calls $then here with the result and, if it failed, the reason.
     $iss = [Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
-    foreach ($name in 'Format-VphonedError', 'Invoke-VphonedHttp', 'Invoke-Vphoned', 'Save-VphoneScreenshot', 'Sync-VphoneClock', 'Get-VphoneApps', 'Invoke-Qmp', 'Get-VphoneFold', 'Switch-VphoneFold', 'Switch-SilentMode', 'Add-VphoneGLESKey', 'Enable-VphoneGLES', 'Enable-VphoneSsh', 'Read-VphoneBytes', 'Get-BigEndian32', 'Get-VphoneAdhocFixes', 'Repair-VphoneTweakSignatures', 'Test-RecoveryMode', 'Invoke-VphonePoll') {
+    foreach ($name in 'Format-VphonedError', 'Invoke-VphonedHttp', 'Invoke-Vphoned', 'Save-VphoneScreenshot', 'Sync-VphoneClock', 'Get-VphoneApps', 'Invoke-Qmp', 'Get-VphoneFold', 'Switch-VphoneFold', 'Switch-SilentMode', 'Stop-VphoneCommCenter', 'Add-VphoneGLESKey', 'Enable-VphoneGLES', 'Enable-VphoneSsh', 'Read-VphoneBytes', 'Get-BigEndian32', 'Get-VphoneAdhocFixes', 'Repair-VphoneTweakSignatures', 'Test-RecoveryMode', 'Invoke-VphonePoll') {
         $iss.Commands.Add((New-Object Management.Automation.Runspaces.SessionStateFunctionEntry($name, (Get-Item "function:$name").Definition)))
     }
     foreach ($v in @(@('Port', $Port), @('Qmp', $Qmp), @('ErrorActionPreference', 'Stop'))) {
@@ -1628,6 +1643,80 @@ namespace VPhone {
         & $locationGo $setLocation 'Location set' @($lat, $lon)
     }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($locationItem)
+    # A clipboard shared with Windows, text only (0.6.2). Text copied in iOS reaches Windows'
+    # clipboard when the phone's window loses the focus; text copied on the PC reaches iOS's
+    # clipboard when the window gets the focus back, so iOS's own Paste has it. Keys cannot do it:
+    # the picture sends every key to iOS, and iOS pastes with Command-V, not Ctrl-V. Through
+    # vphoned's clipboard.get and clipboard.set, as vphone-cli's Mac window does. When iOS first
+    # answers, both sides are taken as they are, so a start overwrites neither. A phone whose
+    # vphoned has no clipboard is left alone after the first refusal.
+    $st.clipboard = -not ($choice -and $choice.PSObject.Properties['clipboard'] -and $choice.clipboard -eq $false)
+    $st.clipGuest = $null; $st.clipPc = $null; $st.clipBusy = $false; $st.clipInside = $false; $st.clipMissing = $false; $st.clipWait = $null
+    $clipItem = New-Object Windows.Forms.ToolStripMenuItem; $clipItem.Text = 'Share clip&board with Windows'
+    $clipItem.CheckOnClick = $true; $clipItem.Checked = $st.clipboard
+    $clipItem.Add_Click({
+        $st.clipboard = $clipItem.Checked; $st.clipGuest = $null
+        & $saveWindow
+        $state.Text = if ($st.clipboard) { 'Clipboard shared with Windows' } else { 'Clipboard not shared with Windows' }
+    }.GetNewClosure())
+    $clipMax = 1048576
+    $clipRead = { $r = Invoke-Vphoned 'clipboard.get' @{} 15000; @{ count = [long]$r.change_count; text = $(if ($r.PSObject.Properties['text'] -and $null -ne $r.text) { [string]$r.text } else { $null }) } }
+    $clipWrite = { param([string]$t) [void](Invoke-Vphoned 'clipboard.set' @{ text = $t } 15000); $r = Invoke-Vphoned 'clipboard.get' @{} 15000; [long]$r.change_count }
+    $clipFailed = {
+        param([string]$why)
+        $st.clipBusy = $false; $st.clipWait = [datetime]::UtcNow.AddSeconds(10)
+        if ($why -match 'unknown method|not found|unsupported|no such method') { $st.clipMissing = $true; $state.Text = "This phone's control service has no clipboard: it is not shared" }
+    }.GetNewClosure()
+    $pcText = {
+        try { if ([Windows.Forms.Clipboard]::ContainsText()) { return [Windows.Forms.Clipboard]::GetText() } } catch {}
+        return $null
+    }
+    $clipTimer = New-Object Windows.Forms.Timer
+    $clipTimer.Interval = 300
+    $clipTimer.Add_Tick({
+        if (-not $st.clipboard -or $st.clipMissing -or -not $st.ready -or $st.paused -or $st.closing -or $st.clipBusy) { return }
+        if ($st.clipWait -and [datetime]::UtcNow -lt $st.clipWait) { return }
+        # The callbacks below are closures of this one: they see only its own variables.
+        $s = $st; $cf = $clipFailed; $cm = $clipMax
+        $fg = [VPhone.Win]::GetForegroundWindow()
+        $inside = ($fg -ne [IntPtr]::Zero) -and ($fg -eq $f.Handle -or $fg -eq $st.phone -or ($frame -and $fg -eq $frame.Handle))
+        if ($null -eq $st.clipGuest) {
+            # Take both sides as they are now.
+            $st.clipBusy = $true
+            & $later $clipRead $null {
+                param($r, $failed)
+                if ($failed) { & $cf $failed; return }
+                $s.clipGuest = $r.count; $s.clipPc = [VPhone.Win]::GetClipboardSequenceNumber(); $s.clipInside = $inside; $s.clipBusy = $false
+            }.GetNewClosure()
+            return
+        }
+        if ($inside -eq $st.clipInside) { return }
+        $st.clipInside = $inside
+        $st.clipBusy = $true
+        if (-not $inside) {
+            # Leaving the phone: bring a copy made in iOS since the last sync to Windows.
+            & $later $clipRead $null {
+                param($r, $failed)
+                if ($failed) { & $cf $failed; return }
+                if ($r.count -ne $s.clipGuest -and $null -ne $r.text -and $r.text.Length -gt 0 -and $r.text.Length -le $cm) {
+                    try { [Windows.Forms.Clipboard]::SetText($r.text); $s.clipPc = [VPhone.Win]::GetClipboardSequenceNumber() } catch {}
+                }
+                $s.clipGuest = $r.count; $s.clipBusy = $false
+            }.GetNewClosure()
+            return
+        }
+        # Back in the phone: give iOS a copy made on the PC since the last sync.
+        $seq = [VPhone.Win]::GetClipboardSequenceNumber()
+        $text = if ($seq -ne $st.clipPc) { & $pcText } else { $null }
+        $st.clipPc = $seq
+        if ($null -eq $text -or $text.Length -eq 0 -or $text.Length -gt $clipMax) { $st.clipBusy = $false; return }
+        & $later $clipWrite @(, $text) {
+            param($r, $failed)
+            if ($failed) { & $cf $failed; return }
+            $s.clipGuest = $r; $s.clipBusy = $false
+        }.GetNewClosure()
+    }.GetNewClosure())
+    $clipTimer.Start()
     # Issue 57: the phone takes this PC's position from Windows' location service, once, when the
     # item is clicked. Windows finds it itself (from Wi-Fi networks with Microsoft's location
     # service, or a GPS); the app sends nothing anywhere. It runs in the worker runspace, so the
@@ -1669,6 +1758,7 @@ namespace VPhone {
     $i = New-Object Windows.Forms.ToolStripMenuItem; $i.Text = 'Use this P&C''s location'
     $i.Add_Click({ & $pcLocationGo $pcLocation 'Location set from this PC' @() }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($i)
+    [void]$mPhone.DropDownItems.Add($clipItem)
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     $vol = { param($name) $r = Invoke-Vphoned 'input.button' @{ name = $name }; 'Volume {0:P0}' -f [double]$r.active_volume }
     [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) $vol 'Volume up' @('volume-up'))
@@ -1717,6 +1807,7 @@ namespace VPhone {
         & $later {
             param([bool]$paused)
             if ($paused) { Invoke-Qmp 'cont' }
+            Stop-VphoneCommCenter
             [void](Invoke-Vphoned 'system.shutdown' @{ force = $true })
         } @([bool]$st.paused) {
             param($r, $failed)
@@ -2543,6 +2634,7 @@ elseif ($Stop) {
             }
         } catch {}
     }
+    Stop-VphoneCommCenter
     try { [void](Invoke-Vphoned 'system.shutdown' @{ force = $true }) }
     catch {
         $err = $_.Exception.Message

@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 0.6.2 — 2026-12-31
+
+### Added
+
+- A clipboard shared with Windows, text only: **Phone > Share clipboard with Windows**, on by default. Text copied
+  in iOS reaches the PC when the phone's window loses the focus; text copied on the PC reaches iOS when the window
+  gets it back. Through vphoned's `clipboard.get` and `clipboard.set`. See [Clipboard](docs/guide/daily-use.md#clipboard).
+
+### Changed
+
+- A shutdown takes about 10 seconds instead of up to about 20. iOS's cellular service, CommCenter, has no modem in
+  the virtual phone and sometimes does not stop when asked; iOS then waited 14 seconds before killing it. The window
+  and `vphone.cmd -Stop` now end it just before asking for the shutdown. On 2026-12-31 on the test PC
+  (i9-14900F, RTX 4080 SUPER), an iPhone 16 made with the 0.6.1 maker: request to emulator exit 21.1 s when CommCenter
+  did not stop, 10.5 s when it did; `vphone.cmd -Stop` with the change 11.1 and 13.8 s, the launcher's own start
+  included.
+
+### Checked
+
+On 2026-12-31 on the test PC (i9-14900F, RTX 4080 SUPER), with an iPhone 16 made that day by the installed 0.6.1
+maker (32 minutes, the 12.3 GB download included):
+
+- The clipboard both ways in the running window, with the focus moved by starting and closing another window:
+  text set in iOS reached Windows' clipboard when the phone's window lost the focus, and text copied on the PC
+  reached iOS when it got the focus back. In a separate check of the same calls, text with accents, Chinese and
+  a symbol arrived in iOS unchanged. A paste
+  typed by hand in iOS, and the **Shut down** item of the window, were not tried; `vphone.cmd -Stop` was.
+- Issue 69's `duetexpertd` reports ("Failed to initialize datavault for DuetExpertCenterAsset") appear on this
+  iPhone 16 too: 26 in a few hours after the first start. The phone stayed usable.
+
 ## 0.6.1 — 2026-12-27
 
 ### Fixed

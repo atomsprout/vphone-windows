@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.6.1 (2026-12-27).** An iPhone 16, an iPhone Duo and an iPad mini start and can be used in a
+> **Status: 0.6.2 (2026-12-31).** An iPhone 16, an iPhone Duo and an iPad mini start and can be used in a
 > window; scrolling is smooth, opening an app takes a few seconds. There is an installer for the emulator, and
 > you make the phone yourself with one click, in about 40 minutes with the downloads on the test PC. Since 0.6.0
 > that needs nothing else, no WSL either. It is developed and
@@ -58,7 +58,7 @@ made too; 46 of the 49 apps tried on it drew their screen.
 - One window with an icon: iPhone 16 starts with a floating OpenFrames device frame around the
   live picture. A pill with the title and menu sits above the phone and a status pill below. The menu
   button opens a drop-down with Phone, View and Help. Other models keep the classic window.
-  - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Set location..., Use this PC's location, Volume up (Ctrl+Up),
+  - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Set location..., Use this PC's location, Share clipboard with Windows, Volume up (Ctrl+Up),
     Volume down (Ctrl+Down), Mute (Ctrl+M, Silent Mode), Screenshot (Ctrl+S), Open screenshot
     folder, Pause (Ctrl+P), Shut down.
     **Phone > Auto-lock** offers Never / 2 / 5 minutes.
@@ -74,7 +74,7 @@ made too; 46 of the 49 apps tried on it drew their screen.
   newer version exists and, if so, shows "Version X is available" as a link in the status bar.
   Help > Check for updates does the same on demand. Nothing is sent except that request.
 - Clean shutdown: closing the window asks, then shuts iOS down; so do Phone > Shut down and
-  `app\vphone.cmd -Stop` (about 20 seconds).
+  `app\vphone.cmd -Stop` (about 10 seconds from 0.6.2; up to about 20 before).
 - **Speed: smooth to scroll, slow to open apps**, and slow compared with a real phone:
 
 | iPhone 16 on the test machine | Measured |
@@ -361,9 +361,9 @@ The plan, with what is realistic and the open tasks, is in [docs/ROADMAP.md](doc
 | 0.5.50 to 0.5.63 | iPhone 16 device frame, Flutter colours, stability, a slightly faster emulator |
 | 0.5.64 to 0.5.67 | Making a phone: from 56 minutes without the downloads to 23 (iPhone 16), first start from 10 to 7 |
 | 0.5.68 to 0.5.71 | iOS is reachable at every start; several phones at once; processors without AVX; a second phone by copying |
-| 0.6.0, 0.6.1 | Making a phone on Windows alone, without WSL, in about 40 minutes with the downloads; 0.6.1 fixes a graphics stop (issue 65) |
+| 0.6.0 to 0.6.2 | Making a phone on Windows alone, without WSL, in about 40 minutes with the downloads; 0.6.1 fixes a graphics stop (issue 65); 0.6.2 shares the clipboard with Windows and shuts down in about 10 seconds |
 
-**Next:** the reports from users' PCs and a clipboard shared with Windows (0.6.2); then a try at writing the phone's disk
+**Next:** a try at writing the phone's disk
 straight from Apple's firmware instead of installing iOS in the emulator, which could make a phone in minutes (0.6.3, not
 known yet to be possible); then a folder shared with Windows and the PC's webcam as the camera (0.6.4).
 

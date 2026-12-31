@@ -45,6 +45,7 @@ for what was and was not checked.
 | Fix OpenGL ES mipmaps... | | Make the OpenGL ES mipmap fix again (from 0.5.59 it is made by itself once per phone), after a Yes in the OpenGL ES mipmaps box: shut the phone down, change 8 bytes of iOS's OpenGL ES renderer in its disk (about a minute), and start it again; see [Compatibility](../compatibility.md#phiras-crash-fixed-in-0558) |
 | Set location... | | Turn Location Services on and set the phone's position to the latitude and longitude you type |
 | Use this PC's location | | Turn Location Services on and set the phone's position once to where Windows says this PC is (from 0.5.51). Windows works the position out itself, usually from nearby Wi-Fi networks with Microsoft's location service; the app sends nothing anywhere. Needs Location and "Let desktop apps access your location" on in Windows Settings > Privacy & security > Location; otherwise the status bar says so. The phone keeps the position until you set another |
+| Share clipboard with Windows | | On by default (from 0.6.2): share copied text between the PC and iOS; see [Clipboard](#clipboard) below |
 | Volume up | Ctrl+Up | Raise volume |
 | Volume down | Ctrl+Down | Lower volume |
 | Mute | Ctrl+M | Switch Silent Mode on or off, as the ring/silent switch does; iOS ignores a second press within about a second |
@@ -78,6 +79,15 @@ folder. The menu item was not clicked in testing; the launcher step it asks for,
 progress window, was run on 2026-12-21 on an iPhone 16 with iOS 27.0.1, and the automatic fix of
 0.5.59 on an iPhone Duo with iOS 27.1.
 See [Compatibility](../compatibility.md#why-opengl-es-fails) for the operation and testing limits.
+
+## Clipboard
+
+From 0.6.2 the PC and iOS share copied text, while **Phone > Share clipboard with Windows** is ticked (it is by default; the choice is kept in `window.json`).
+
+- Text copied in iOS reaches Windows' clipboard when you leave the phone's window, for example by clicking another program. Paste it there with Ctrl+V.
+- Text copied on the PC reaches iOS when you come back to the phone's window. Paste it in iOS with its own Paste, from a long press in a text field.
+
+Ctrl+C and Ctrl+V in the phone's window are not used for this: the picture sends every key to iOS, and iOS copies and pastes with Command, not Ctrl. Only text is shared, up to a million characters; pictures and files are not. When the phone starts, neither side's clipboard is changed. It works through the phone's control service, vphoned; if a phone's vphoned has no clipboard, the status bar says so and nothing is shared.
 
 ## Jailbreak
 
@@ -158,7 +168,7 @@ The current source includes **Follow on X**. At startup the app checks GitHub's 
 
 ## Shut down and change phones
 
-Close the window or choose **Phone > Shut down**, then confirm. This requests a clean iOS shutdown, which took about 20 seconds in testing. Let it finish before starting again, copying the phone folder or replacing the emulator. If iOS seems stuck while shutting down, closing the window again asks "iOS is still shutting down. Stop it now?"; stopping it is like pulling the power, so use it only when the shutdown does not finish.
+Close the window or choose **Phone > Shut down**, then confirm. This requests a clean iOS shutdown. With 0.6.2 it took 9 to 14 seconds on the test PC; before, up to 21. Where the time goes, measured on 2026-12-31 on an iPhone 16 made with the 0.6.1 maker: iOS stopping its services took 4 to 5 seconds, unmounting its volumes and the SEP about 3, and the emulator's exit about 2. The 21-second shutdowns were iOS's cellular service, CommCenter, which has no modem in the virtual phone and sometimes did not stop when asked, so iOS waited 14 seconds before killing it; from 0.6.2 the app ends CommCenter just before it asks for the shutdown. Let it finish before starting again, copying the phone folder or replacing the emulator. If iOS seems stuck while shutting down, closing the window again asks "iOS is still shutting down. Stop it now?"; stopping it is like pulling the power, so use it only when the shutdown does not finish.
 
 Shutting down, restarting or signing out of Windows while a phone runs (since 0.5.60): the window
 holds Windows back with "Shutting down iOS so that the phone is not damaged", shuts iOS down

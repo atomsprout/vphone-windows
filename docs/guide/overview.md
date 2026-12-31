@@ -8,7 +8,7 @@ You get an installer for the emulator, a window with phone controls, and tools f
 
 ## Where it stands
 
-Release 0.6.1 (2026-12-27) is the current version.
+Release 0.6.2 (2026-12-31) is the current version.
 
 | | |
 |---|---|
@@ -22,7 +22,7 @@ Release 0.6.1 (2026-12-27) is the current version.
 | Not possible | Apple ID, App Store, iMessage, encrypted apps, camera picture |
 | Graphics cards | NVIDIA tested. AMD and Intel by users' reports only; see the [FAQ](faq.md#does-it-work-on-amd-or-intel-gpus) |
 
-The last releases: 0.6.1 fixes a stop of the emulator in the graphics translation (issue 65). 0.6.0 makes a phone without WSL. 0.5.71 copies a phone to make a second one. 0.5.70 works on processors without AVX. 0.5.69 runs several phones at once. 0.5.68 fixed starts at which the window could not reach iOS. 0.5.64 to 0.5.67
+The last releases: 0.6.2 shares copied text with Windows and shuts down in about 10 seconds instead of up to 20. 0.6.1 fixes a stop of the emulator in the graphics translation (issue 65). 0.6.0 makes a phone without WSL. 0.5.71 copies a phone to make a second one. 0.5.70 works on processors without AVX. 0.5.69 runs several phones at once. 0.5.68 fixed starts at which the window could not reach iOS. 0.5.64 to 0.5.67
 made making a phone much shorter. Everything else is in the
 [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md), and what is planned in the [Roadmap](../ROADMAP.md).
 

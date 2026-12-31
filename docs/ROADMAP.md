@@ -13,7 +13,7 @@ Three goals:
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.6.1, 2026-12-27)
+## Where it stands (0.6.2, 2026-12-31)
 
 What there is now:
 
@@ -31,11 +31,13 @@ What there is now:
 - **Graphics cards:** only NVIDIA is tested here. Radeon RX 9000, RX 7700 XT and RX 5600 XT, and an Intel Arc A770 reached the
   Home Screen for users, some with faults in the picture; each family has its own defaults since.
 
-Open issues on 2026-12-27:
+Open issues on 2026-12-31:
 
 | Issue | What | State |
 |---|---|---|
-| [65](https://github.com/atomsprout/vphone-windows/issues/65) | The emulator stops: `setViewportTransformEnabled` refused | 0.6.1 goes on past the call; the app is not known. Waiting for the reporter |
+| [65](https://github.com/atomsprout/vphone-windows/issues/65) | The emulator stops: `setViewportTransformEnabled` refused | 0.6.1 goes on past the call. The reporter saw it when opening Telegram; asked whether 0.6.1 still stops there |
+| [66](https://github.com/atomsprout/vphone-windows/issues/66) | "The Vulkan device was lost" on a GeForce GT 710 | A Kepler card far below anything tested; asked for safe mode and the driver version |
+| [69](https://github.com/atomsprout/vphone-windows/issues/69) | `duetexpertd` stops again and again: "Failed to initialize datavault" | Seen on an iPhone 16 too (26 reports in a few hours); the phone stays usable. Known issue, cause not looked into |
 | [58](https://github.com/atomsprout/vphone-windows/issues/58) | Making a phone stops on a Xeon E5645 of 2010 | Fixed in 0.5.70: the emulator used an AVX instruction. Waiting for the reporter |
 | [56](https://github.com/atomsprout/vphone-windows/issues/56) | Sending the ramdisk to an iPhone Duo fails | Asked to try 0.5.70; 0.5.67 and 0.5.70 fixed two faults that may be this one, not confirmed |
 | [52](https://github.com/atomsprout/vphone-windows/issues/52) | Purple blocks in a Flutter app on an Intel Arc | Probably fixed by 0.5.53; waiting for the reporter |
@@ -48,7 +50,6 @@ tried it.
 
 | | Theme | Done when |
 |---|---|---|
-| 0.6.2 | Users' reports, a shared clipboard, a quicker shutdown | What stops the new maker on other PCs is answered and fixed where a reporter replies (issues 58 and 56 wait). Text copied on the PC can be pasted in iOS and the other way, probably through vphoned; whether that works is not checked yet. Where the 8 to 20 seconds of a shutdown go is found. It is decided whether releases are code-signed (free for open source at SignPath, or bought); SmartScreen still warns about an unsigned installer |
 | 0.6.3 | The phone's disk written from the firmware | A research note says yes, no or partly to one question: can the maker write a startable `Disk.img` from the IPSW on Windows, with our own APFS code, instead of installing iOS through a restore in the emulator? The hard parts are what the boot chain checks: SEP, nvram, signed and personalised files. If yes, a prototype makes an iPhone 16 that reaches its Home Screen. The aim, not promised, is under 5 minutes without the downloads instead of 15. May take more than one version |
 | 0.6.4 | The phone and Windows together | A folder shared by Windows and iOS, seen in the Files app; the PC's webcam as the phone's camera, which has no picture today |
 
@@ -115,7 +116,7 @@ What is known about speed, from this machine and from vphone-linux's own measure
 Host settings can help idle and scrolling. Launches remain limited by the guest's serial work;
 the new timings and the earlier figures were measured differently and are not a speedup ratio.
 
-## Released from 0.5.41 to 0.6.1, with what was asked of each
+## Released from 0.5.41 to 0.6.2, with what was asked of each
 
 | Version | Theme | Done when |
 |---|---|---|
@@ -146,6 +147,7 @@ the new timings and the earlier figures were measured differently and are not a 
 | 0.5.71 | A second phone by copying (released 2026-12-24) | Planned with a phone kept unstarted; a trial showed that a phone in use can be copied and given a new ECID. 14 seconds for 20 GB on the test PC |
 | 0.6.0 | Making a phone without WSL (released 2026-12-25) | Done when a PC without WSL or developer tools makes an iPhone 16 and an iPhone Duo. Done on the test PC with only Windows' own programs on the path, and an iPad mini too; no other PC was tried |
 | 0.6.1 | Issue 65, and the new maker on weaker PCs (released 2026-12-27) | The emulator goes on past `setViewportTransformEnabled:NO` instead of stopping. The maker, run on 4 efficiency cores without AVX and on 2 efficiency cores, made an iPhone 16 in 28 and 41 minutes |
+| 0.6.2 | Users' reports, a shared clipboard, a quicker shutdown (released 2026-12-31) | Issues 65, 66, 67 and 69 answered; 58 and 56 still wait. **Phone > Share clipboard with Windows** shares copied text both ways through vphoned, checked with real focus changes. Shutdowns took up to 21 s because CommCenter sometimes did not stop; it is now ended first, and `-Stop` took 11 and 14 s. Releases stay unsigned (see below) |
 
 ## The order of work
 
@@ -299,6 +301,13 @@ No ready-made phone folder will be offered; see
 ## Waiting for something outside the project
 
 - Signing the installer needs a code-signing certificate. The installer is not signed.
+  Decided on 2026-12-31 for 0.6.x: releases stay unsigned. SignPath Foundation signs open-source
+  projects for free, but only builds made by a CI service from the public source, and it is named
+  as the publisher; our releases are built on one PC with `build/build.sh` and
+  `installer/build.ps1`, which take MSYS2 and hours of build time. A bought certificate costs a
+  yearly fee and names a verified person or company. Neither stops SmartScreen's warning at once:
+  it goes when a certificate or file has built up reputation. Asked again if releases come to
+  be built in GitHub Actions.
 - Opening an exported phone on a second PC needs another PC and remains unverified.
 - AMD/Intel GPUs, other CPUs and Windows 10 need suitable hardware and remain unverified.
 - Offer the fork fixes upstream, including kernel Makefile and GPU driver checks;

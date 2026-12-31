@@ -17,7 +17,7 @@
   <sub>上:iPhone 16;下:iPhone Duo,折叠和展开。<a href="https://atomsprout.com/vphone-windows/">网站上有更多截图</a>。</sub>
 </p>
 
-> **状态:0.6.1 (2026-12-27)。** iPhone 16、iPhone Duo 和 iPad mini 都能在窗口里启动和使用;滚动流畅,打开应用要几秒。模拟器有安装包,手机要自己做,点一下按钮即可:在测试机上连下载约 40 分钟。从 0.6.0 起不需要安装别的东西,也不需要 WSL。只在一台装 NVIDIA 显卡的电脑上开发和测试。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.6.2 (2026-12-31)。** iPhone 16、iPhone Duo 和 iPad mini 都能在窗口里启动和使用;滚动流畅,打开应用要几秒。模拟器有安装包,手机要自己做,点一下按钮即可:在测试机上连下载约 40 分钟。从 0.6.0 起不需要安装别的东西,也不需要 WSL。只在一台装 NVIDIA 显卡的电脑上开发和测试。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -43,14 +43,14 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 - 用鼠标在窗口上触摸(点按、滑动、长按),以及键盘输入。
 - 状态栏电池电量:来自模拟的电池,运行中可以改电量和是否接电。
 - 一个带图标的窗口:iPhone 16 默认在实时画面周围显示悬浮的 OpenFrames 手机边框,上方是圆角标题和菜单栏,下方是圆角状态栏。点击菜单按钮会打开含 Phone、View 和 Help 的下拉菜单。其他机型仍使用经典窗口。
-  - **Phone** 菜单:Home(Ctrl+H)、Lock / Wake(锁屏/唤醒,Ctrl+L)、Volume up(音量加,Ctrl+Up)、Set location...(设置位置)、Use this PC's location(使用这台电脑的位置)、Volume down(音量减,Ctrl+Down)、Mute(静音模式,Ctrl+M)、Screenshot(截图,Ctrl+S)、Open screenshot folder(打开截图目录)、Pause(暂停/继续,Ctrl+P)、Shut down(关机)。
+  - **Phone** 菜单:Home(Ctrl+H)、Lock / Wake(锁屏/唤醒,Ctrl+L)、Volume up(音量加,Ctrl+Up)、Set location...(设置位置)、Use this PC's location(使用这台电脑的位置)、Share clipboard with Windows(与 Windows 共享剪贴板)、Volume down(音量减,Ctrl+Down)、Mute(静音模式,Ctrl+M)、Screenshot(截图,Ctrl+S)、Open screenshot folder(打开截图目录)、Pause(暂停/继续,Ctrl+P)、Shut down(关机)。
     **Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟。
   - **View** 菜单:Actual size(原始大小)、75%、50%、Fit to screen(适应屏幕)。窗口也可以拖动边框调整大小,画面跟着缩放。窗口打开时的大小会给屏幕留出一部分空间。
     iPhone 16 的 View 菜单可选择六种边框颜色,也可切换到经典窗口。应用会记住视图和颜色;首次启动默认黑色边框。
   - **Help** 菜单:Website、Discord、Telegram、Report a problem(报告问题)、Save logs for a report(保存日志,用于报告问题)、Check for updates(检查更新)、About。
   - 状态栏显示 iOS 当前的状态("iOS is starting"、"Ready")、操作的结果(音量大小、截图保存到哪里)、安装进度、直白的失败原因和当前缩放比例。
 - 新版本检查:窗口打开时会向 GitHub 的公开发布列表查询一次有没有新版本,有的话在状态栏里显示一个 "Version X is available" 链接。Help > Check for updates 可以随时再查一次。除了这一次请求,不发送任何别的东西。
-- 正常关机:关窗口时会先询问,然后正常关闭 iOS;Phone > Shut down 和 `app\vphone.cmd -Stop` 也一样(约 20 秒)。
+- 正常关机:关窗口时会先询问,然后正常关闭 iOS;Phone > Shut down 和 `app\vphone.cmd -Stop` 也一样(从 0.6.2 起约 10 秒;之前最长约 20 秒)。
 - **速度:滚动流畅,打开应用慢**,整体比真手机慢:
 
 | 测试机上的 iPhone 16 | 实测 |
@@ -261,9 +261,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 | 0.5.50 到 0.5.63 | iPhone 16 外框,Flutter 颜色,稳定性,模拟器稍快 |
 | 0.5.64 到 0.5.67 | 做手机:不含下载从 56 分钟降到 23 分钟(iPhone 16),首次启动从 10 分钟降到 7 分钟 |
 | 0.5.68 到 0.5.71 | 每次启动都能连上 iOS;同时运行多部手机;支持没有 AVX 的处理器;复制出第二部手机 |
-| 0.6.0、0.6.1 | 只用 Windows 就能做手机,不需要 WSL,连下载约 40 分钟;0.6.1 修复一个让模拟器停止的显卡问题(issue 65) |
+| 0.6.0 到 0.6.2 | 只用 Windows 就能做手机,不需要 WSL,连下载约 40 分钟;0.6.1 修复一个让模拟器停止的显卡问题(issue 65);0.6.2 和 Windows 共享剪贴板,关机约 10 秒 |
 
-**接下来:** 处理用户电脑上的问题，加上和 Windows 共享的剪贴板(0.6.2);然后尝试直接从 Apple 的固件写出手机磁盘，不再在模拟器里安装 iOS,这样做一部手机可能只要几分钟(0.6.3,还不知道能不能做到);再之后是和 Windows 共享的文件夹，以及把电脑的摄像头用作相机(0.6.4)。
+**接下来:** 尝试直接从 Apple 的固件写出手机磁盘，不再在模拟器里安装 iOS,这样做一部手机可能只要几分钟(0.6.3,还不知道能不能做到);再之后是和 Windows 共享的文件夹，以及把电脑的摄像头用作相机(0.6.4)。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。
 

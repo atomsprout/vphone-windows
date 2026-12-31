@@ -1,7 +1,7 @@
 # Checks CLI -Stop in the real vphone.ps1 and vphone-ctl.ps1:
 # 1) vphone.ps1 -Stop forwards -Qmp and does not leak a stale non-zero $LASTEXITCODE on success.
 # 2) vphone-ctl.ps1 -Stop queries QMP status, resumes only when paused, re-pauses (or reports
-#    that the phone is still running) if system.shutdown fails, ignores unreachable QMP, skips QMP
+#    that the phone is still running) if system.shutdown fails, ends CommCenter first, ignores unreachable QMP, skips QMP
 #    when -Qmp 0, and exits 0 after QEMU exits.
 # Windows PowerShell 5.1; no phone, no QEMU.
 $ErrorActionPreference = 'Stop'
@@ -71,6 +71,7 @@ function Invoke-Qmp([string]`$Command) {
     if (`$Command -eq 'query-status') { return (New-Object PSObject -Property @{ status = `$QmpStatus }) }
     return (New-Object PSObject)
 }
+function Stop-VphoneCommCenter { [void]`$events.Add('commcenter') }
 function Invoke-Vphoned([string]`$Name, `$Arguments) {
     [void]`$events.Add("rpc:`$Name")
     if (`$FailShutdown) { throw 'timed out' }
@@ -92,7 +93,7 @@ exit `$LASTEXITCODE
     $rc = $LASTEXITCODE
     $ev = (Get-Content -LiteralPath $evLog -Raw).Trim()
     if ($rc -ne 0) { "FAIL: 2a paused -Stop exited with $rc instead of 0"; $bad++ }
-    if ($ev -ne 'qmp:query-status,qmp:cont,rpc:system.shutdown,wait:90000') { "FAIL: 2a sequence '$ev'"; $bad++ }
+    if ($ev -ne 'qmp:query-status,qmp:cont,commcenter,rpc:system.shutdown,wait:90000') { "FAIL: 2a sequence '$ev'"; $bad++ }
 
     # 2b: Running phone -> queries status, does not send 'cont', shuts down, exits 0.
     Remove-Item -LiteralPath $evLog -ErrorAction SilentlyContinue
@@ -100,7 +101,7 @@ exit `$LASTEXITCODE
     $rc = $LASTEXITCODE
     $ev = (Get-Content -LiteralPath $evLog -Raw).Trim()
     if ($rc -ne 0) { "FAIL: 2b running -Stop exited with $rc instead of 0"; $bad++ }
-    if ($ev -ne 'qmp:query-status,rpc:system.shutdown,wait:90000') { "FAIL: 2b sequence '$ev'"; $bad++ }
+    if ($ev -ne 'qmp:query-status,commcenter,rpc:system.shutdown,wait:90000') { "FAIL: 2b sequence '$ev'"; $bad++ }
 
     # 2c: Paused phone, shutdown fails, re-pause succeeds -> exits 1 and reports paused again.
     Remove-Item -LiteralPath $evLog -ErrorAction SilentlyContinue
@@ -108,7 +109,7 @@ exit `$LASTEXITCODE
     $rc = $LASTEXITCODE
     $ev = (Get-Content -LiteralPath $evLog -Raw).Trim()
     if ($rc -ne 1) { "FAIL: 2c exited with $rc instead of 1"; $bad++ }
-    if ($ev -ne 'qmp:query-status,qmp:cont,rpc:system.shutdown,qmp:stop') { "FAIL: 2c sequence '$ev'"; $bad++ }
+    if ($ev -ne 'qmp:query-status,qmp:cont,commcenter,rpc:system.shutdown,qmp:stop') { "FAIL: 2c sequence '$ev'"; $bad++ }
     if ($out -notmatch 'paused again') { "FAIL: 2c output '$out' did not say paused again"; $bad++ }
 
     # 2d: Paused phone, shutdown fails, re-pause fails -> exits 1 and reports still running.
@@ -117,7 +118,7 @@ exit `$LASTEXITCODE
     $rc = $LASTEXITCODE
     $ev = (Get-Content -LiteralPath $evLog -Raw).Trim()
     if ($rc -ne 1) { "FAIL: 2d exited with $rc instead of 1"; $bad++ }
-    if ($ev -ne 'qmp:query-status,qmp:cont,rpc:system.shutdown,qmp:stop') { "FAIL: 2d sequence '$ev'"; $bad++ }
+    if ($ev -ne 'qmp:query-status,qmp:cont,commcenter,rpc:system.shutdown,qmp:stop') { "FAIL: 2d sequence '$ev'"; $bad++ }
     if ($out -notmatch 'resumed.*still running') { "FAIL: 2d output '$out' did not say resumed and still running"; $bad++ }
 
     # 2e: QMP unreachable -> still sends system.shutdown and exits 0.
@@ -126,7 +127,7 @@ exit `$LASTEXITCODE
     $rc = $LASTEXITCODE
     $ev = (Get-Content -LiteralPath $evLog -Raw).Trim()
     if ($rc -ne 0) { "FAIL: 2e exited with $rc when QMP failed"; $bad++ }
-    if ($ev -ne 'qmp:query-status,rpc:system.shutdown,wait:90000') { "FAIL: 2e sequence '$ev'"; $bad++ }
+    if ($ev -ne 'qmp:query-status,commcenter,rpc:system.shutdown,wait:90000') { "FAIL: 2e sequence '$ev'"; $bad++ }
 
     # 2f: QMP disabled (-Qmp 0) -> skips QMP, sends system.shutdown, exits 0.
     Remove-Item -LiteralPath $evLog -ErrorAction SilentlyContinue
@@ -134,7 +135,7 @@ exit `$LASTEXITCODE
     $rc = $LASTEXITCODE
     $ev = (Get-Content -LiteralPath $evLog -Raw).Trim()
     if ($rc -ne 0) { "FAIL: 2f with -Qmp 0 exited with $rc"; $bad++ }
-    if ($ev -ne 'rpc:system.shutdown,wait:90000') { "FAIL: 2f sequence '$ev'"; $bad++ }
+    if ($ev -ne 'commcenter,rpc:system.shutdown,wait:90000') { "FAIL: 2f sequence '$ev'"; $bad++ }
 
     if ($bad) { exit 1 }
     'OK: CLI -Stop resumes paused phones, restores pause on failure, and exits cleanly'
