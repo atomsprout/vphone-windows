@@ -363,8 +363,9 @@ The plan, with what is realistic and the open tasks, is in [docs/ROADMAP.md](doc
 | 0.5.68 to 0.5.71 | iOS is reachable at every start; several phones at once; processors without AVX; a second phone by copying |
 | 0.6.0, 0.6.1 | Making a phone on Windows alone, without WSL, in about 40 minutes with the downloads; 0.6.1 fixes a graphics stop (issue 65) |
 
-**Next:** the reports from users' PCs, now that making a phone needs nothing but the app, and an installer that
-Windows trusts.
+**Next:** the reports from users' PCs and a clipboard shared with Windows (0.6.2); then a try at writing the phone's disk
+straight from Apple's firmware instead of installing iOS in the emulator, which could make a phone in minutes (0.6.3, not
+known yet to be possible); then a folder shared with Windows and the PC's webcam as the camera (0.6.4).
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.

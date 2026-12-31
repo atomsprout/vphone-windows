@@ -41,24 +41,32 @@ Open issues on 2026-12-27:
 | [52](https://github.com/atomsprout/vphone-windows/issues/52) | Purple blocks in a Flutter app on an Intel Arc | Probably fixed by 0.5.53; waiting for the reporter |
 | [43](https://github.com/atomsprout/vphone-windows/issues/43) | Wish: a device frame | In for the iPhone 16; the iPhone Duo has none yet |
 
-## Next versions (planned 2026-12-25)
+## Next versions (planned 2026-12-30)
 
 In this order. Each ships when its "done when" holds on the test PC or, for hardware we do not have, when a reporter has
 tried it.
 
 | | Theme | Done when |
 |---|---|---|
-| 1 | A download that Windows trusts | It is decided whether releases are code-signed (free for open source at SignPath, or bought). Defender's detection of 0.5.66 (issue 64) was gone for its reporter with 0.5.71; SmartScreen still warns about an unsigned installer |
-| 2 | The new maker on other PCs | Several users have made a phone with 0.6.0, and what stops others is found and fixed. Then the way in WSL can go |
-| 3 | A smaller first download | Only if it is possible to fetch parts of Apple's firmware: a phone uses about 9 of the 12 GB. Looked into and decided |
+| 0.6.2 | Users' reports, a shared clipboard, a quicker shutdown | What stops the new maker on other PCs is answered and fixed where a reporter replies (issues 58 and 56 wait). Text copied on the PC can be pasted in iOS and the other way, probably through vphoned; whether that works is not checked yet. Where the 8 to 20 seconds of a shutdown go is found. It is decided whether releases are code-signed (free for open source at SignPath, or bought); SmartScreen still warns about an unsigned installer |
+| 0.6.3 | The phone's disk written from the firmware | A research note says yes, no or partly to one question: can the maker write a startable `Disk.img` from the IPSW on Windows, with our own APFS code, instead of installing iOS through a restore in the emulator? The hard parts are what the boot chain checks: SEP, nvram, signed and personalised files. If yes, a prototype makes an iPhone 16 that reaches its Home Screen. The aim, not promised, is under 5 minutes without the downloads instead of 15. May take more than one version |
+| 0.6.4 | The phone and Windows together | A folder shared by Windows and iOS, seen in the Files app; the PC's webcam as the phone's camera, which has no picture today |
+
+Why 0.6.3: on 2026-12-30 a different design that does not install iOS at all (iBolo64, whose system-call layer stands in
+for XNU) imported its firmware in about 2 minutes on the test PC. Ours runs Apple's own kernel and needs a real disk,
+which is why apps that crashed there (osu! and RetroArch) run here, but it is also why making a phone takes 15 minutes.
+
+Also open, without a version: a smaller first download, only if it is possible to fetch parts of Apple's firmware (a phone
+uses about 9 of the 12 GB); the way in WSL can go once enough users have made a phone without it.
 
 After these, with a new lead or the hardware: ETPad and Phira's letters
 ([what was found](compatibility.md#etpad-and-phira-what-was-found)), a game controller tried with a real one, the iPhone Duo's frame.
 
 AMD and Intel cards are checked only by reporters.
 
-Kept aside: the start from a saved state (set aside 2026-12-12), Apple Watch (2026-12-10), and a
-faster memory path in the translator (months of work for an unmeasured gain). Details of each
+Kept aside: the start from a saved state (set aside 2026-12-12), Apple Watch (2026-12-10), a
+faster memory path in the translator (months of work for an unmeasured gain), and measuring whether translated code
+kept from one start to the next, or a lower idle cost, would pay (skipped 2026-12-30). Details of each
 are further down.
 
 Upstream: some of our fixes could go back (QEMU clearing memory on a restart; vphone-linux's DFU waits; the two
@@ -216,7 +224,7 @@ speed and games.
 | 0.5.69 | Several phones at once (released) | Pull request 63; two phones share the fast cores when asked |
 | 0.5.70 | Processors without AVX (released) | Phones can be made and run on them; a crash of the emulator is named at once |
 | 0.5.71 | A second phone by copying (released) | No second installation of iOS and no first start |
-| Next | See [Next versions](#next-versions-planned-2026-12-25) | |
+| Next | See [Next versions](#next-versions-planned-2026-12-30) | |
 | Later | Apple TV | Experiments first; see below |
 
 On 2026-12-08, 0.5.7 was put before faster creation: most recent reports are about phones that
@@ -1100,7 +1108,7 @@ If it is taken up again:
 
 ### Open after 0.5.35, in the order they will be done
 
-(2026-12-13: what is left of this list is in [Next versions](#next-versions-planned-2026-12-25)
+(2026-12-13: what is left of this list is in [Next versions](#next-versions-planned-2026-12-30)
 near the top. The first item is done: 0.5.36 fixed making a phone, and issues 38 and 39 were
 confirmed by their reporter.)
 
