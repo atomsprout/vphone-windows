@@ -127,7 +127,13 @@ def main():
 
     args = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', launcher, '-VM', vm]
     if a.qemu:
-        args += ['-Qemu', os.path.abspath(a.qemu)]
+        qemu = os.path.abspath(a.qemu)
+        args += ['-Qemu', qemu]
+        # A packaged emulator can also test a checkout without the QEMU submodule.
+        rom = os.path.join(REPO, 'external', 'qemu-vphone', 'pc-bios', 'efi-virtio.rom')
+        share = os.path.join(os.path.dirname(os.path.dirname(qemu)), 'share')
+        if not os.path.isfile(rom) and os.path.isfile(os.path.join(share, 'efi-virtio.rom')):
+            args += ['-BiosDir', share]
     if a.safe:
         args += ['-Safe']
     env = dict(os.environ, REIMS_VGPU_STATS='1')
