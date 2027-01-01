@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- `tools/smoke.py` and `tools/try-app.py` report an unknown app state when the guest process list is unavailable
+  or incomplete. Both exit with status 1 if the final check is inconclusive. `try-app.py` also checks at the
+  requested end time, including runs shorter than five seconds.
+
 ## 0.6.2 — 2026-12-31
 
 ### Added

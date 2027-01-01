@@ -4,11 +4,13 @@
 """
 import importlib.util, io, json, os, socketserver, sys, tempfile, threading, unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import Mock, patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "app"))
 sys.path.insert(0, HERE)
 import vphoned  # noqa: E402
+from _guest import process_status  # noqa: E402
 
 
 def load(name):
@@ -138,6 +140,43 @@ class Bench(Case):
             self.skipTest("bench.py needs Windows: %s" % e)
         r = bench.rpc("input.button", {"name": "home"})
         self.assertIn("error", r)
+
+
+class AppStatus(Case):
+    def test_failed_or_incomplete_lookup_is_unknown(self):
+        page = {"processes": [], "truncated": True, "next_cursor": "1"}
+        for replies in ([TimeoutError()], [page, TimeoutError()], [page, page],
+                        [{"processes": [], "truncated": True}], [{"processes": [{}]}]):
+            with self.subTest(replies=replies):
+                self.assertEqual(process_status(42, Mock(side_effect=replies)), (None, None))
+
+    def test_paging_and_malformed_neighbours(self):
+        first = {"processes": [{}], "cursor": "0", "next_cursor": "1", "truncated": True}
+        target = {"pid": 42}
+        last = {"processes": [target], "cursor": "1", "truncated": False}
+        rpc = Mock(side_effect=[first, last])
+        self.assertEqual(process_status(42, rpc), (True, target))
+        self.assertEqual(rpc.call_args.args[1]["cursor"], "1")
+        self.assertEqual(process_status(43, Mock(return_value=last)), (False, None))
+
+    def test_try_app_checks_the_last_second(self):
+        tool = load("try-app")
+        directory = self.tmp()
+        ipa = os.path.join(directory, "test.ipa")
+        with open(ipa, "wb") as f:
+            f.write(b"zip")
+        found = {"processes": [{"pid": 42}]}
+        for seconds, pages, expected in [(4, [found], True), (7, [found, {"processes": []}], False),
+                                         (7, [found, TimeoutError()], None)]:
+            argv = ["try-app.py", ipa, "--out", directory, "--seconds", str(seconds), "--bundle", "test"]
+            with self.subTest(seconds=seconds, expected=expected), patch.object(sys, "argv", argv), \
+                    patch.object(tool, "vphoned") as guest, patch.object(tool.time, "sleep"), redirect_stdout(io.StringIO()):
+                guest.rpc.side_effect = [{}, {}, {}, {"pid": 42}, *pages]
+                self.assertEqual(tool.main(), 1 if expected is None else 0)
+                with open(os.path.join(directory, "test.json")) as f:
+                    result = json.load(f)
+                self.assertIs(result["alive_at_end"], expected)
+                self.assertEqual(result.get("died_after_seconds"), seconds if expected is False else None)
 
 
 class CrashSummary(Case):
