@@ -30,8 +30,9 @@ for what was and was not checked.
 | Game controls > Edit... | | Edit a phone-folder profile in Notepad |
 | Game controls > Reload | Ctrl+G | Load the edited file or reload the active profile |
 | Game controls > Show mouse position | | Toggle picture coordinates in the status bar |
-| Apps... | | List, open or remove installed apps |
+| Apps... | | List, open or remove installed apps. You can browse while a request runs. Wait for it to finish before opening or removing another app. |
 | Home | Ctrl+H | Go Home, or unlock if locked |
+| Previous app | | On an unlocked iPad, send Command-Tab to switch back to the previous app. **Sent Command-Tab** confirms the key press. If the service does not acknowledge it, the status bar reports **No confirmation for Command-Tab**. The iPad decides which app comes forward. |
 | Lock / Wake | Ctrl+L | Lock the phone or wake a blanked screen |
 | Fold / Unfold | Ctrl+F | Open or close an iPhone Duo; other phones do not have this item |
 | Auto-lock > Never | | Disable automatic locking |

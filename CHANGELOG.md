@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- On iPad, **Phone > Previous app** sends Command-Tab to iPadOS. It works with the original
+  control service. See [Daily use](docs/guide/daily-use.md#phone-menu).
+
+### Changed
+
+- **Phone > Apps...** requests larger pages so that the phone lists its apps fewer times.
+- The **Apps** dialog accepts one open or remove request at a time. A late reply no longer
+  replaces details for a different selection.
+
 ## 0.6.2 — 2026-12-31
 
 ### Added
