@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- When you leave the phone window and copy something on Windows, a late clipboard reply from iOS
+  no longer overwrites the new Windows copy.
+
 ## 0.6.2 — 2026-12-31
 
 ### Added

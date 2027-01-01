@@ -961,6 +961,38 @@ namespace VPhone {
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
         // Moves on with every change of Windows' clipboard, by any program.
         [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();
+        [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr owner);
+        [DllImport("user32.dll")] static extern bool CloseClipboard();
+        [DllImport("user32.dll")] static extern bool EmptyClipboard();
+        [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint format, IntPtr data);
+        [DllImport("kernel32.dll")] static extern IntPtr GlobalAlloc(uint flags, UIntPtr size);
+        [DllImport("kernel32.dll")] static extern IntPtr GlobalLock(IntPtr block);
+        [DllImport("kernel32.dll")] static extern bool GlobalUnlock(IntPtr block);
+        [DllImport("kernel32.dll")] static extern IntPtr GlobalFree(IntPtr block);
+
+        // Clipboard.SetText can retry after another program has copied something. Check the
+        // sequence and publish under one lock. Leave a newer PC copy for the next focus change.
+        public static uint? CopyFromPhone(IntPtr owner, uint expected, string text) {
+            const uint GMEM_MOVEABLE = 2, CF_UNICODETEXT = 13;
+            if (!OpenClipboard(owner)) return null;
+            IntPtr block = IntPtr.Zero;
+            try {
+                if (GetClipboardSequenceNumber() != expected) return expected;
+                byte[] bytes = System.Text.Encoding.Unicode.GetBytes(text + "\0");
+                block = GlobalAlloc(GMEM_MOVEABLE, (UIntPtr)(uint)bytes.Length);
+                if (block == IntPtr.Zero) return null;
+                IntPtr ptr = GlobalLock(block);
+                if (ptr == IntPtr.Zero) return null;
+                try { Marshal.Copy(bytes, 0, ptr, bytes.Length); }
+                finally { GlobalUnlock(block); }
+                if (!EmptyClipboard() || SetClipboardData(CF_UNICODETEXT, block) == IntPtr.Zero) return null;
+                block = IntPtr.Zero; // Windows owns it now.
+                return GetClipboardSequenceNumber();
+            } finally {
+                if (block != IntPtr.Zero) GlobalFree(block);
+                CloseClipboard();
+            }
+        }
         [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool repaint);
         [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
@@ -1671,6 +1703,10 @@ namespace VPhone {
         try { if ([Windows.Forms.Clipboard]::ContainsText()) { return [Windows.Forms.Clipboard]::GetText() } } catch {}
         return $null
     }
+    $phoneFocused = {
+        $fg = [VPhone.Win]::GetForegroundWindow()
+        ($fg -ne [IntPtr]::Zero) -and ($fg -eq $f.Handle -or $fg -eq $st.phone -or ($frame -and $fg -eq $frame.Handle))
+    }.GetNewClosure()
     $clipTimer = New-Object Windows.Forms.Timer
     $clipTimer.Interval = 300
     $clipTimer.Add_Tick({
@@ -1678,8 +1714,7 @@ namespace VPhone {
         if ($st.clipWait -and [datetime]::UtcNow -lt $st.clipWait) { return }
         # The callbacks below are closures of this one: they see only its own variables.
         $s = $st; $cf = $clipFailed; $cm = $clipMax
-        $fg = [VPhone.Win]::GetForegroundWindow()
-        $inside = ($fg -ne [IntPtr]::Zero) -and ($fg -eq $f.Handle -or $fg -eq $st.phone -or ($frame -and $fg -eq $frame.Handle))
+        $inside = & $phoneFocused
         if ($null -eq $st.clipGuest) {
             # Take both sides as they are now.
             $st.clipBusy = $true
@@ -1695,11 +1730,19 @@ namespace VPhone {
         $st.clipBusy = $true
         if (-not $inside) {
             # Leaving the phone: bring a copy made in iOS since the last sync to Windows.
+            $focused = $phoneFocused; $owner = $f.Handle
             & $later $clipRead $null {
                 param($r, $failed)
+                # Sharing may have been switched off and back on while iOS answered.
+                if ($null -eq $s.clipGuest -or $s.closing -or $s.paused -or (& $focused)) {
+                    $s.clipBusy = $false
+                    return
+                }
                 if ($failed) { & $cf $failed; return }
                 if ($r.count -ne $s.clipGuest -and $null -ne $r.text -and $r.text.Length -gt 0 -and $r.text.Length -le $cm) {
-                    try { [Windows.Forms.Clipboard]::SetText($r.text); $s.clipPc = [VPhone.Win]::GetClipboardSequenceNumber() } catch {}
+                    $seq = [VPhone.Win]::CopyFromPhone($owner, $s.clipPc, $r.text)
+                    if ($null -eq $seq) { $s.clipBusy = $false; return }
+                    $s.clipPc = $seq
                 }
                 $s.clipGuest = $r.count; $s.clipBusy = $false
             }.GetNewClosure()
