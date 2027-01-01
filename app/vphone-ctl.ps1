@@ -770,9 +770,15 @@ function Test-RecoveryMode([string]$Folder) {
 function Invoke-VphonePoll($p) {
     $a = @{ ready = $p.ready; first = $false; setup = $p.setup; unlock = $p.unlock; locked = $null; text = $null; recovery = $false; fold = $null }
     if (-not $p.ready) {
-        try { $a.ready = (Invoke-VphonedHttp 'GET' '/v1/health' $null 5000 | ConvertFrom-Json).status -eq 'ok' } catch {}
-        if ($a.ready) { $a.first = $true; $a.setup = 1; $a.unlock = 10 }
-        elseif ($p.folder) { try { $a.recovery = Test-RecoveryMode $p.folder } catch {} }
+        try {
+            $health = Invoke-VphonedHttp 'GET' '/v1/health' $null 5000 | ConvertFrom-Json
+            $a.ready = $health.status -eq 'ok'
+        } catch {}
+        if ($a.ready) {
+            $a.first = $true; $a.unlock = 10
+            # Health reports the same pending flag as setup.status. Ask again if absent or unclear.
+            $a.setup = if ($health.setup_pending -is [bool] -and -not $health.setup_pending) { 0 } else { 1 }
+        } elseif ($p.folder) { try { $a.recovery = Test-RecoveryMode $p.folder } catch {} }
         return $a
     }
     if ($p.first) {
@@ -826,7 +832,16 @@ function Invoke-VphonePoll($p) {
     }
     if ($a.unlock -gt 0) {
         $a.unlock--
-        try { if (-not (Invoke-Vphoned 'screen.unlock' @{} 20000).locked) { $a.unlock = 0 } } catch {}
+        try {
+            # On a configured phone vphoned can answer tens of seconds before SpringBoard.
+            # Let the first unlock wait for it instead of disconnecting and queuing more unlocks.
+            if ($p.first -and $p.setup -eq 0) {
+                $unlockResult = Invoke-Vphoned 'screen.unlock' @{ timeout_ms = 45000 } 55000
+            } else {
+                $unlockResult = Invoke-Vphoned 'screen.unlock' @{} 20000
+            }
+            if (-not $unlockResult.locked) { $a.unlock = 0 }
+        } catch {}
     } elseif ($p.askLocked -and $a.setup -ne 1) {
         try { $a.locked = [bool](Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' } 10000).state } catch {}
     }
@@ -1932,7 +1947,7 @@ namespace VPhone {
                 # Tell iOS that the device was turned, so that it lays its screen out for the new
                 # side, as when a real one is turned. A foldable phone is left alone: its open inner
                 # display is already drawn sideways. An app that keeps one orientation stays as it is.
-                if ($st.ready -and -not $st.paused -and -not $st.foldable) {
+                if ($st.ready -and -not $st.paused -and -not $st.foldable -and -not $st.initialRotation) {
                     $name = @('portrait', 'landscape-left', 'upside-down', 'landscape-right')[[int]($angle / 90)]
                     & $later { param($n) try { [void](Invoke-Vphoned 'display.rotation' @{ orientation = $n } 20000) } catch {} } @($name) { param($r, $failed) }
                 }
@@ -2400,10 +2415,16 @@ namespace VPhone {
         param($a, $failed)
         $st.asking = $false
         if ($failed -or -not $a) { return }
-        if ($a.first) { $state.Text = 'Ready'; $st.setupTick = 0 }
-        # iOS keeps the side the device was last turned to; the window starts upright. Bring iOS to
-        # the window's side once it answers. A foldable phone is left alone, as in the Rotate items.
-        if ($a.first -and -not $st.foldable) {
+        if ($a.first) {
+            $state.Text = 'Ready'; $st.setupTick = 0
+            $st.initialRotation = -not $st.foldable
+        }
+        # iOS keeps the last orientation. On an already configured phone the first rotation
+        # can time out waiting for SpringBoard. Send it after the first unlock attempt instead.
+        # Keep the original timing during setup, which can take minutes.
+        if ($st.initialRotation -and (-not $a.first -or $a.setup -ne 0) -and
+            -not $st.paused -and -not $st.pausing -and -not $st.closing) {
+            $st.initialRotation = $false
             $name = @('portrait', 'landscape-left', 'upside-down', 'landscape-right')[[int]($st.rotation / 90)]
             & $later { param($n) try { [void](Invoke-Vphoned 'display.rotation' @{ orientation = $n } 20000) } catch {} } @($name) { param($r, $failed) }
         }
@@ -2437,6 +2458,8 @@ namespace VPhone {
         $hint = 'Locked: press Ctrl+H to unlock'
         if ($a.locked) { if (-not $st.locked -and -not $st.paused) { $st.locked = $true; $state.Text = $hint } }
         elseif ($null -ne $a.locked) { $st.locked = $false; if ($state.Text -eq $hint) { $state.Text = 'Ready' } }
+        # Once health answers, queue setup and unlock without waiting for the next timer tick.
+        if ($a.first) { & $st.poll }
     }.GetNewClosure()
     $t = New-Object Windows.Forms.Timer
     $t.Interval = 3000; $script:ticks = 0
@@ -2497,6 +2520,9 @@ namespace VPhone {
             }
         }
         if ($st.check -and $st.check.IsCompleted) { & $checkDone }
+        & $st.poll
+    }.GetNewClosure())
+    $st.poll = {
         if ($st.asking -or $st.paused -or $st.pausing -or $st.closing) { return }
         $script:ticks++
         if ($st.ready -and $st.setup -eq 1) { $st.setupTick++ }
@@ -2511,7 +2537,7 @@ namespace VPhone {
             askSetup = $askSetup; askLocked = $askLocked; askClock = $askClock
             folder = $(if (-not $st.recovery) { [string]$VM }); askFold = $askFold
         }) $answered
-    }.GetNewClosure())
+    }.GetNewClosure()
     $t.Start()
 
     # Take QEMU's window in as soon as it exists.

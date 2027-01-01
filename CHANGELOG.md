@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed
+
+- The window starts setting up and unlocking the phone as soon as the iOS control service answers.
+  If the service already reports that setup is complete, the window skips a second setup check.
+  It gives the first unlock more time to wait for SpringBoard and sends the initial screen
+  orientation after that attempt on an already configured phone.
+
 ## 0.6.2 — 2026-12-31
 
 ### Added
