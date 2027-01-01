@@ -6,6 +6,9 @@
 
 - On iPad, **Phone > Previous app** sends Command-Tab to iPadOS. It works with the original
   control service. See [Daily use](docs/guide/daily-use.md#phone-menu).
+- [Try a newer control service on a copy](docs/command-line.md#try-a-newer-control-service-on-a-copy).
+  `tools/update-vphoned.py` can switch a running test phone between the Windows maker's vphoned
+  and vphone-cli 3.6.1's, which looks up a single app when opening it. The tool uses a local release ZIP.
 
 ### Changed
 

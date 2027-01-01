@@ -1,0 +1,78 @@
+{
+  "date": "2027-01-01",
+  "host": "Core Ultra 9 275HX, 32 GB, RTX 5070 Laptop, Windows 11, AC power",
+  "emulator": "vphone-windows 0.6.2, default placement, 8 vCPU, 8 GB",
+  "device": "iPad mini, iPadOS 27.0.1 (24A446), 1488x2266, made with 0.6.1",
+  "method": "One boot. For each block, alternating SwiftUI Calculator then Block Drop. Discard the first pair per block. Foreground bundle and original PID verified on all requests.",
+  "units": "Seconds from apps.launch except the last column, which times apps.foreground separately.",
+  "columns": [
+    "trial",
+    "app",
+    "first_large_change",
+    "near_final",
+    "launch_reply",
+    "foreground_query"
+  ],
+  "blocks": [
+    {
+      "vphoned": "2.20.0",
+      "samples": [
+        [1, "Calculator", 7.4254, 8.2234, 11.6512, 4.5489],
+        [2, "Block Drop", 7.4175, 8.2237, 11.635, 4.5767],
+        [3, "Calculator", 7.4194, 8.2236, 11.8217, 5.8325],
+        [4, "Block Drop", 6.2957, 6.9357, 10.7219, 4.554],
+        [5, "Calculator", 7.579, 8.2289, 11.6876, 5.2281],
+        [6, "Block Drop", 4.8538, 5.4975, 9.2915, 3.408],
+        [7, "Calculator", 4.2148, 4.8541, 7.2726, 2.6652],
+        [8, "Block Drop", 4.2149, 4.8556, 7.9041, 2.9574],
+        [9, "Calculator", 3.7346, 4.5322, 7.0425, 2.2491],
+        [10, "Block Drop", 4.5352, 5.0125, 7.3503, 1.9055]
+      ]
+    },
+    {
+      "vphoned": "3.6.1",
+      "samples": [
+        [1, "Calculator", 1.1666, 1.8013, 2.7035, 0.0656],
+        [2, "Block Drop", 1.3391, 1.643, 2.6747, 0.0869],
+        [3, "Calculator", 1.1629, 1.6459, 2.3008, 0.1579],
+        [4, "Block Drop", 1.3219, 1.8068, 2.6282, 0.0588],
+        [5, "Calculator", 1.1659, 1.6468, 2.6639, 0.1014],
+        [6, "Block Drop", 1.1706, 1.4815, 2.3641, 0.0842],
+        [7, "Calculator", 1.174, 1.49, 2.3515, 0.1055],
+        [8, "Block Drop", 1.1644, 1.4821, 2.2989, 0.079],
+        [9, "Calculator", 1.0012, 1.6408, 2.5309, 0.1407],
+        [10, "Block Drop", 1.1658, 1.4933, 2.2883, 0.0895]
+      ]
+    },
+    {
+      "vphoned": "3.6.1",
+      "samples": [
+        [1, "Calculator", 1.3224, 1.9612, 2.6461, 0.0885],
+        [2, "Block Drop", 1.1638, 1.4902, 2.3863, 0.1208],
+        [3, "Calculator", 1.0111, 1.3206, 2.1232, 0.091],
+        [4, "Block Drop", 1.1614, 1.4849, 2.1812, 0.0868],
+        [5, "Calculator", 1.1622, 1.4856, 2.8201, 0.1023],
+        [6, "Block Drop", 1.6453, 2.2799, 3.4131, 0.2485],
+        [7, "Calculator", 2.1313, 2.9359, 4.095, 0.2625],
+        [8, "Block Drop", 1.3271, 1.8053, 2.4725, 0.0885],
+        [9, "Calculator", 1.3228, 1.6463, 2.4866, 0.1105],
+        [10, "Block Drop", 1.3316, 1.8054, 2.645, 0.0879]
+      ]
+    },
+    {
+      "vphoned": "2.20.0",
+      "samples": [
+        [1, "Calculator", 3.2505, 3.7219, 6.3834, 2.1491],
+        [2, "Block Drop", 3.5709, 4.2106, 6.3529, 2.2339],
+        [3, "Calculator", 3.0511, 3.5363, 5.6811, 1.7891],
+        [4, "Block Drop", 3.0832, 3.7259, 6.4847, 2.5917],
+        [5, "Calculator", 3.5935, 4.524, 6.3392, 2.152],
+        [6, "Block Drop", 3.4114, 4.0479, 6.4621, 2.1233],
+        [7, "Calculator", 3.2398, 3.7234, 6.5204, 3.3594],
+        [8, "Block Drop", 3.4033, 3.8868, 6.2874, 2.9786],
+        [9, "Calculator", 4.5349, 5.1759, 8.3707, 2.7687],
+        [10, "Block Drop", 3.7375, 4.5281, 6.6334, 2.5109]
+      ]
+    }
+  ]
+}

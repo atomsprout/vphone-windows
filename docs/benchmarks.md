@@ -63,6 +63,31 @@ SwiftUI Calculator and Block Drop. The foreground bundle and PID matched on all 
 Block Drop was in play and both windows had similar light backgrounds. The picture comparison
 sometimes matched before the switch, so this check reports no menu timing.
 
+### Opening a running app through vphoned
+
+With eight guest CPUs in one boot, alternate SwiftUI Calculator and Block Drop with `apps.launch`.
+Block Drop was on its game-over screen, which looks quite different from Calculator.
+Use four sets of ten requests, first with the original vphoned (2.20.0), then two sets with
+3.6.1, then restore the original for the last set. Both apps kept their process IDs.
+The foreground bundle and PID
+matched after every request. Leave out the first pair in each set. These are medians in seconds
+for the remaining 16 switches per service. [All four sets](https://github.com/atomsprout/vphone-windows/blob/main/docs/benchmarks/ipad-switch.json).
+
+| vphoned | First large picture change | Picture close to final | Launch reply | Separate foreground query |
+| --- | ---: | ---: | ---: | ---: |
+| 2.20.0 | 3.98 | 4.69 | 7.16 | 2.72 |
+| 3.6.1 | 1.17 | 1.64 | 2.48 | 0.10 |
+
+Sample the QMP picture about every 160 ms on a 12-pixel grid, starting at the launch request.
+The first column counts a change in over 30% of samples by more than 18 in any colour channel.
+The second is the first frame with fewer than 9% differing by more than 30 from the picture
+after foreground verification. The last column times the query itself. It is separate from the launch reply.
+
+The original service's two sets had median launch times of 8.60 and 6.47 seconds, so warm-up or
+other load mattered too. These figures cover the control call between running apps on this one machine.
+They do not measure a tap, a cold launch or an iPad keyboard shortcut.
+[How to try the service on a copy](command-line.md#try-a-newer-control-service-on-a-copy).
+
 ## Early launcher and service-profile runs
 
 In this table, scroll average and minimum are frames/s. App cells are settled
