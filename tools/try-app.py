@@ -7,12 +7,13 @@ Writes screenshots (start, middle, end) and a JSON result next to them. Taps are
 fractions of the picture as the app shows it (0.5,0.5 is the centre; 0,0 is the top left
 of a landscape picture too) and are sent ten seconds after launch. The phone dims and locks
 after about a minute without a touch unless the app keeps it awake, so a late screenshot
-can be dark.
+can be dark. If the final process check fails, alive_at_end is null and the tool exits 1.
 """
 import argparse, json, os, re, sys, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app'))
 import vphoned
+from _guest import process_status
 
 
 def tap(x, y):
@@ -30,22 +31,10 @@ def landscape():
         return False
 
 
-def process(pid):
-    cursor = None
-    while True:
-        r = vphoned.rpc('processes.list', {'cursor': cursor} if cursor else {})
-        for p in r.get('processes', []):
-            if p['pid'] == pid:
-                return p
-        cursor = r.get('next_cursor')
-        if not cursor:
-            return None
-
-
 def shot(path):
     try:
         vphoned.main(['screenshot', path])
-    except (RuntimeError, SystemExit):
+    except (RuntimeError, SystemExit, OSError):
         pass
 
 
@@ -57,6 +46,8 @@ def main():
     ap.add_argument('--out', default='.')
     ap.add_argument('--bundle')
     a = ap.parse_args()
+    if a.seconds < 0:
+        ap.error('--seconds must be non-negative')
     name = os.path.splitext(os.path.basename(a.ipa))[0]
     os.makedirs(a.out, exist_ok=True)
     res = {'ipa': os.path.basename(a.ipa), 'size': os.path.getsize(a.ipa)}
@@ -91,7 +82,8 @@ def main():
     samples = []
     marks = {10: 'a', a.seconds // 2: 'b', a.seconds: 'c'}
     tapped = False
-    for sec in range(1, a.seconds + 1):
+    first = 1 if a.seconds else 0
+    for sec in range(first, a.seconds + 1):
         time.sleep(max(0, start + sec - time.time()))
         if sec == 10 and a.tap and not tapped:
             # The control service takes touches in the phone's upright coordinates.
@@ -102,23 +94,27 @@ def main():
                     x, y = 1 - y, x
                 tap(x, y); time.sleep(1.5)
             tapped = True
-        if sec % 5 == 0:
-            p = process(pid)
-            samples.append((sec, p['cpu_seconds'] if p else None, p['footprint_bytes'] if p else None))
-            if not p:
+        if sec % 5 == 0 or sec == a.seconds:
+            running, p = process_status(pid, vphoned.rpc)
+            if running is False:
                 res['died_after_seconds'] = sec
                 break
+            if running is None:
+                res.setdefault('unverified_seconds', []).append(sec)
+            elif p.get('cpu_seconds') is not None and p.get('footprint_bytes') is not None:
+                samples.append((sec, p['cpu_seconds'], p['footprint_bytes']))
         if sec in marks:
             shot(os.path.join(a.out, '%s-%s.jpg' % (name, marks[sec])))
-    alive = [s for s in samples if s[1] is not None]
-    res['alive_at_end'] = bool(samples) and samples[-1][1] is not None
-    if len(alive) >= 2:
-        res['guest_cpus_used'] = round((alive[-1][1] - alive[0][1]) / (alive[-1][0] - alive[0][0]), 2)
-        res['memory_mb'] = round(alive[-1][2] / 1048576)
+    res['alive_at_end'] = running
+    if running is None:
+        res['error'] = 'Could not check whether the app was still running at the end'
+    if len(samples) >= 2:
+        res['guest_cpus_used'] = round((samples[-1][1] - samples[0][1]) / (samples[-1][0] - samples[0][0]), 2)
+        res['memory_mb'] = round(samples[-1][2] / 1048576)
     with open(os.path.join(a.out, name + '.json'), 'w') as jf:
         json.dump(res, jf, indent=1)
     print(json.dumps(res, indent=1))
-    return 0
+    return 1 if running is None else 0
 
 
 if __name__ == '__main__':

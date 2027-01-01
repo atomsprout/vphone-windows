@@ -14,8 +14,8 @@ bundle ID can be given), waits --seconds, takes a picture, checks the app is sti
 reads the frame rate the emulator reports. Then it shuts iOS down from inside and reads the
 emulator's log (qemu.err.log in the phone folder).
 
-It fails on: no answer from iOS within --boot-timeout, an app that does not open or has ended
-by the time of its picture, a crash record or a refused object in the log, or an emulator that
+It fails on: no answer from iOS within --boot-timeout, an app that does not open, has ended
+or cannot be checked at its picture, a crash record or a refused object in the log, or an emulator that
 is still running two minutes after the shutdown (it is then ended). Writes report.json,
 report.md and the pictures to --out, prints the report, and exits 1 on a failure.
 """
@@ -35,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'app'))
 import vphoned  # noqa: E402
+from _guest import process_status  # noqa: E402
 try:
     import _win as _w  # noqa: E402
 except (ImportError, OSError, RuntimeError):
@@ -84,19 +85,6 @@ def picture(path):
         return False
 
 
-def alive(pid):
-    cursor = None
-    while True:
-        r = call('processes.list', {'cursor': cursor} if cursor else {})
-        if r is None:
-            return False
-        if any(p.get('pid') == pid for p in r.get('processes', [])):
-            return True
-        cursor = r.get('next_cursor')
-        if not cursor:
-            return False
-
-
 def log_lines(path):
     try:
         with open(path, 'rb') as f:
@@ -139,7 +127,13 @@ def main():
 
     args = ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', launcher, '-VM', vm]
     if a.qemu:
-        args += ['-Qemu', os.path.abspath(a.qemu)]
+        qemu = os.path.abspath(a.qemu)
+        args += ['-Qemu', qemu]
+        # A packaged emulator can also test a checkout without the QEMU submodule.
+        rom = os.path.join(REPO, 'external', 'qemu-vphone', 'pc-bios', 'efi-virtio.rom')
+        share = os.path.join(os.path.dirname(os.path.dirname(qemu)), 'share')
+        if not os.path.isfile(rom) and os.path.isfile(os.path.join(share, 'efi-virtio.rom')):
+            args += ['-BiosDir', share]
     if a.safe:
         args += ['-Safe']
     env = dict(os.environ, REIMS_VGPU_STATS='1')
@@ -186,8 +180,10 @@ def main():
                 app['opened'] = True
                 time.sleep(a.seconds)
                 app['picture'] = picture(os.path.join(out, bundle + '.jpg'))
-                app['running'] = alive(r['pid'])
-                if not app['running']:
+                app['running'], _ = process_status(r['pid'], call)
+                if app['running'] is None:
+                    rep['failures'].append('could not check whether ' + bundle + ' was still running')
+                elif not app['running']:
                     rep['failures'].append(bundle + ' had ended by its picture')
                 rates = [float(m.group(1)) for line in log_lines(log)[seen:]
                          for m in [STATS.search(line)] if m]
@@ -235,7 +231,8 @@ def main():
           '- Passed on, not refused: %s' % (', '.join(relayed) or 'none'), '',
           '| App | Opened | Running at picture | Guest frames/s (median; a still screen sends none) |', '|---|---|---|---|']
     for app in rep['apps']:
-        md.append('| %s | %s | %s | %s |' % (app['bundle_id'], app.get('opened'), app.get('running', '-'),
+        running = app.get('running', '-')
+        md.append('| %s | %s | %s | %s |' % (app['bundle_id'], app.get('opened'), 'unknown' if running is None else running,
                                              app.get('frames_per_s_median', '-')))
     if rep['failures']:
         md += ['', 'Failures:'] + ['- ' + f for f in rep['failures']]
