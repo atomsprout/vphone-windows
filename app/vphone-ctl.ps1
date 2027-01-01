@@ -1319,6 +1319,7 @@ namespace VPhone {
     $startInstall = {
         param([string]$path)
         if ($st.install) { $state.Text = 'Only one install at a time'; return }
+        if ($st.paused -or $st.pausing) { $state.Text = 'Wait until the phone is running before installing'; return }
         if (-not $st.ready) { $state.Text = 'iOS is still starting'; return }
         $out = $null; $err = $null
         try {
@@ -1782,38 +1783,71 @@ namespace VPhone {
     # Pausing stops the virtual phone's processors: it uses no processor time, keeps its memory, and
     # goes on from the same picture. The clock stood still meanwhile, so it is set again.
     $pause = New-Object Windows.Forms.ToolStripMenuItem; $pause.Text = '&Pause'; $pause.ShortcutKeys = $K::Control -bor $K::P
-    $pause.Add_Click({
-        if (-not $st.ready) { $state.Text = 'iOS is still starting'; return }
+    $pauseToTaskbar = New-Object Windows.Forms.ToolStripMenuItem; $pauseToTaskbar.Text = 'Pause and minimize'
+    $changePause = {
+        param([bool]$to, [bool]$minimize)
+        if (-not $st.ready -or ($minimize -and ($st.first -or $st.setup -or $st.unlock))) {
+            $state.Text = 'iOS is still starting'; return
+        }
         if ($st.closing -or $st.pausing) { return }
-        if ($st.install) { $state.Text = 'Wait until the app is installed before pausing'; return }
+        if ($to -eq $st.paused) { return }
+        if ($to -and $st.install) { $state.Text = 'Wait until the app is installed before pausing'; return }
         $st.pausing = $true
-        $to = -not $st.paused; $s = $st; $label = $state; $me = $pause; $bg = $later
+        $s = $st; $label = $state; $me = $pause; $bg = $later; $form = $f; $both = $pauseToTaskbar
         & $later { param($c) Invoke-Qmp $c } @($(if ($to) { 'stop' } else { 'cont' })) {
             param($r, $failed)
             $s.pausing = $false
+            if (-not $failed) { $s.paused = $to; $me.Checked = $to; $both.Enabled = -not $to }
+            if ($s.afterPause) {
+                $next = $s.afterPause; $s.afterPause = $null
+                if ([string]$s.closing -ne 'now') { & $next }
+                return
+            }
             if ($failed) { $label.Text = "Did not work: $failed"; return }
-            $s.paused = $to; $me.Checked = $to
             if ($to) { $label.Text = 'Paused: press Ctrl+P to continue' }
             else { $label.Text = 'Ready'; & $bg { [void](Sync-VphoneClock) } $null {} }
+            if ($minimize -and -not $s.closing) {
+                $s.resumeOnRestore = $true
+                $form.WindowState = 'Minimized'
+            }
         }.GetNewClosure()
+    }.GetNewClosure()
+    $pause.Add_Click({ & $changePause (-not $st.paused) $false }.GetNewClosure())
+    $pauseToTaskbar.Add_Click({ & $changePause $true $true }.GetNewClosure())
+    # An ordinary minimize or a manual pause never asks for automatic resume.
+    $f.Add_Resize({
+        if (-not $st.resumeOnRestore -or $f.WindowState -eq 'Minimized') { return }
+        $st.resumeOnRestore = $false
+        & $changePause $false $false
     }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($pause)
+    [void]$mPhone.DropDownItems.Add($pauseToTaskbar)
     $quit = New-Object Windows.Forms.ToolStripMenuItem; $quit.Text = 'Shut &down'
     $quit.Add_Click({ $f.Close() }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($quit)
     # Ask iOS to shut down. A paused phone has to run for that.
-    $shutdown = {
-        $s = $st; $label = $state
+    $shutdownNow = {
+        $st.resumeOnRestore = $false
+        $s = $st; $label = $state; $me = $pause; $both = $pauseToTaskbar
         & $later {
             param([bool]$paused)
-            if ($paused) { Invoke-Qmp 'cont' }
+            if ($paused) {
+                try { [void](Invoke-Qmp 'cont') }
+                catch { return @{ resumeError = $_.Exception.Message } }
+            }
             Stop-VphoneCommCenter
             [void](Invoke-Vphoned 'system.shutdown' @{ force = $true })
         } @([bool]$st.paused) {
             param($r, $failed)
+            # If QEMU refused to resume, keep Pause checked so Ctrl+P can retry.
+            if ($r.resumeError) { $failed = $r.resumeError }
+            else { $s.paused = $false; $me.Checked = $false; $both.Enabled = $true }
             if ($failed) { $label.Text = "Shut down did not work: $failed"; $s.closing = $false; $s.export = $null; $s.switch = $false }
         }.GetNewClosure()
-        $st.paused = $false
+    }.GetNewClosure()
+    $shutdown = {
+        # Do not race a QMP stop or continue that has not reported its result yet.
+        if ($st.pausing) { $st.afterPause = $shutdownNow } else { & $shutdownNow }
     }.GetNewClosure()
     $exportPhone = New-Object Windows.Forms.ToolStripMenuItem; $exportPhone.Text = 'Export phone...'
     $exportPhone.Enabled = [bool]$VM
@@ -1885,6 +1919,8 @@ namespace VPhone {
     }.GetNewClosure()
     $setScale = {
         param([double]$s)
+        # A delayed size reply must not bring back a phone the user just put away.
+        if ($st.resumeOnRestore -and $f.WindowState -eq 'Minimized') { return }
         $area = [Windows.Forms.Screen]::FromControl($f).WorkingArea
         $wasVisible = $f.Visible
         $f.WindowState = 'Normal'

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- **Phone > Pause and minimize** keeps a running phone in memory and pauses it until you
+  restore the window. Ordinary minimize and **Pause** still work independently.
+
+### Fixed
+
+- A shutdown requested during a pause or resume now waits for that command to finish.
+  If the emulator refuses to resume for shutdown, **Pause** stays checked so you can try again.
+
 ## 0.6.2 — 2026-12-31
 
 ### Added

@@ -52,12 +52,25 @@ for what was and was not checked.
 | Screenshot | Ctrl+S | Save a JPEG screenshot |
 | Open screenshot folder | | Open the screenshot directory in Explorer |
 | Pause | Ctrl+P | Stop the whole phone, or let it go on; see below |
+| Pause and minimize | | Pause the phone and put the window on the taskbar. Restore the window to continue. |
 | Export phone... | | Shut down, then export to a new ZIP file |
 | Switch phone... | | Shut down, then show the list of phones |
 | Start another phone... | | Show the list of phones and start one more; this one keeps running |
 | Shut down | | Close through the shutdown confirmation |
 
-**Pause** stops the virtual phone's processors and keeps everything as it is. Paused, the emulator used 0.02 processor cores instead of several, but it keeps its memory (9 to 10 GB here). Press Ctrl+P again and iOS goes on from the same picture; the clock is set again. Measured on 2026-12-07 with one phone, paused for up to three minutes; longer pauses have not been tested. A paused phone is woken to shut down when Windows shuts down (next section).
+**Pause** stops the virtual phone's processors and keeps everything as it is. Press Ctrl+P again
+to continue from the same picture and set the clock again. In a test on 2026-12-07 with one
+phone paused for up to three minutes, the emulator used 0.02 processor cores and kept 9 to
+10 GB of memory. A paused phone wakes to shut down when Windows shuts down (next section).
+
+Use **Pause and minimize** for a break if you have the memory to spare. The window minimizes
+after the emulator pauses. Restoring that window resumes the phone and sets its clock.
+Ordinary minimize leaves the phone running. A manual **Pause** stays paused when you restore
+the window. If the phone stays paused after a failed resume, press Ctrl+P to try again.
+Wait for the phone to start and any app installation to finish before using this command.
+If you see **Wait until the phone is running before installing**, resume the phone and try
+the installation again. Closing the window still shuts the phone down. Windows needs to stay
+running to keep the session in memory. See the [ten-minute iPad test](../benchmarks.md#pausing-and-restoring-the-window).
 
 Auto-lock writes the phone setting and takes effect within about 20 seconds. Sound is raised four times on the PC side, because iOS plays to the emulated sound device at about a twentieth of full scale; `VPHONE_SOUND_GAIN` (1 to 16) changes that before the phone starts. How late it comes has not been measured.
 
