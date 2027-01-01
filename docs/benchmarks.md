@@ -38,6 +38,56 @@ Screen sampling itself costs CPU.
 Idle cores means host CPU time per wall-clock second (1 = one fully occupied logical
 processor). These saved runs are from December 5-6, 2026, on the one test machine.
 
+## Switching between running apps on an iPad mini
+
+On 2027-01-01, Windows 11, Core Ultra 9 275HX on AC power, 32 GB, GeForce RTX 5070 Laptop,
+vphone-windows 0.6.2, 8 GB, default placement and background services. A copy
+of an iPad mini made with 0.6.1, iPadOS 27.0.1 (24A446), 1488 x 2266.
+
+### Opening the app list and returning to the previous app
+
+With five guest CPUs, the app list had 255 entries.
+Each page costs a fresh enumeration. The Windows shell's `Get-VphoneApps` needed two calls
+with the default page size of 200 and one with a limit of 1,000. Both returned the same bundle
+IDs. Time in seconds for the function, two runs each, in the order original, changed, changed,
+original. The dialog itself is outside the timing.
+
+| vphoned | Default page size | Larger page |
+| --- | --- | --- |
+| 2.20.0 | 3.44, 3.33 | 1.68, 1.69 |
+| 3.6.1 | 2.05, 1.75 | 0.95, 0.93 |
+
+With six guest CPUs, **Phone > Previous app** sent Command-Tab through `input.key` while the
+screen sampler held the QMP connection. Six menu selections per service switched between
+SwiftUI Calculator and Block Drop. The foreground bundle and PID matched on all twelve.
+Block Drop was in play and both windows had similar light backgrounds. The picture comparison
+sometimes matched before the switch, so this check reports no menu timing.
+
+### Opening a running app through vphoned
+
+With eight guest CPUs in one boot, alternate SwiftUI Calculator and Block Drop with `apps.launch`.
+Block Drop was on its game-over screen, which looks quite different from Calculator.
+Use four sets of ten requests, first with the original vphoned (2.20.0), then two sets with
+3.6.1, then restore the original for the last set. Both apps kept their process IDs.
+The foreground bundle and PID
+matched after every request. Leave out the first pair in each set. These are medians in seconds
+for the remaining 16 switches per service. [All four sets](https://github.com/atomsprout/vphone-windows/blob/main/docs/benchmarks/ipad-switch.json).
+
+| vphoned | First large picture change | Picture close to final | Launch reply | Separate foreground query |
+| --- | ---: | ---: | ---: | ---: |
+| 2.20.0 | 3.98 | 4.69 | 7.16 | 2.72 |
+| 3.6.1 | 1.17 | 1.64 | 2.48 | 0.10 |
+
+Sample the QMP picture about every 160 ms on a 12-pixel grid, starting at the launch request.
+The first column counts a change in over 30% of samples by more than 18 in any colour channel.
+The second is the first frame with fewer than 9% differing by more than 30 from the picture
+after foreground verification. The last column times the query itself. It is separate from the launch reply.
+
+The original service's two sets had median launch times of 8.60 and 6.47 seconds, so warm-up or
+other load mattered too. These figures cover the control call between running apps on this one machine.
+They do not measure a tap, a cold launch or an iPad keyboard shortcut.
+[How to try the service on a copy](command-line.md#try-a-newer-control-service-on-a-copy).
+
 ## Early launcher and service-profile runs
 
 In this table, scroll average and minimum are frames/s. App cells are settled

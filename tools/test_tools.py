@@ -2,8 +2,11 @@
 
     python tools/test_tools.py
 """
+from hashlib import sha256
+from pathlib import Path
 import importlib.util, io, json, os, socketserver, sys, tempfile, threading, unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import Mock, patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "app"))
@@ -106,6 +109,116 @@ class Get(Case):
         path = os.path.join(self.tmp(), "new.bin")
         vphoned.get("/ok", path)
         self.assertEqual(self.read(path), b"abc")
+
+
+class UpdateVphoned(Case):
+    def setUp(self):
+        self.tool = load("update-vphoned")
+        self.vm = Path(self.tmp()).resolve()
+        (self.vm / ".vphoned.signed").write_bytes(b"stock")
+        self.tool.ORIGINAL = sha256(b"stock").hexdigest()
+        self.tool.UPDATE = sha256(b"update").hexdigest()
+
+    def test_requires_the_phones_own_listener(self):
+        folder = self.vm / "vphone-windows" / "running"
+        folder.mkdir(parents=True)
+        record = {"Pid": 123, "Started": "504911232000000057", "VM": str(self.vm), "Vsock": 4459}
+        (folder / "123.json").write_text(json.dumps(record))
+        win = Mock()
+        win.processes.return_value = [123]
+        win.identity.return_value = ("qemu", 57)
+        env = {"APPDATA": str(self.vm), "SystemRoot": str(self.vm)}
+        with patch.dict(sys.modules, {"_win": win}), patch.dict(os.environ, env), \
+                patch.object(self.tool.subprocess, "check_output") as table:
+            table.return_value = b"TCP 127.0.0.1:4459 0.0.0.0:0 LISTENING 321"
+            with self.assertRaisesRegex(RuntimeError, "port"):
+                self.tool.running_phone(self.vm)
+            table.return_value = b"TCP 127.0.0.1:4459 0.0.0.0:0 LISTENING 123"
+            self.assertEqual(self.tool.running_phone(self.vm), (123, 57, 4459))
+            win.identity.return_value = ("qemu", 58)
+            with self.assertRaisesRegex(RuntimeError, "running phone"):
+                self.tool.running_phone(self.vm)
+
+    def test_update_repeat_and_restore(self):
+        tool = self.tool
+        current = tool.ORIGINAL
+        instance = 1
+        uploads = []
+
+        def reply(method, path, body):
+            nonlocal current, instance
+            if method == "PUT":
+                uploads.append(body)
+                return 200, b"{}", None
+            if method == "GET":
+                result = {"status": "ok", "api_version": 1, "instance": str(instance),
+                          "binary_hash": current}
+            else:
+                request = json.loads(body)
+                if request["method"] == "device.info":
+                    result = {"boot_session_uuid": "same-boot"}
+                else:
+                    self.assertEqual(request["method"], "agent.apply_update")
+                    current = request["params"]["sha256"]
+                    self.assertEqual(current, sha256(uploads[-1]).hexdigest())
+                    instance += 1
+                    result = {"restarting": True}
+            return 200, json.dumps(result).encode(), None
+
+        server = self.serve(reply)
+        tool.running_phone = lambda vm: (123, 57, server.server_address[1])
+        tool.update_bytes = lambda path: b"update"
+        with patch.dict(sys.modules, {"msvcrt": Mock()}), patch.object(tool.time, "sleep"), redirect_stdout(io.StringIO()):
+            tool.update(self.vm, "release.zip")
+            tool.update(self.vm, "release.zip")
+            tool.update(self.vm, None)
+        self.assertEqual(uploads, [b"update", b"stock"])
+        self.assertEqual(current, tool.ORIGINAL)
+        self.assertEqual(instance, 3)
+
+    def test_bad_archive_is_refused_locally(self):
+        path = self.vm / "VPhone-3.6.1.zip"
+        path.write_bytes(b"wrong archive")
+        with self.assertRaisesRegex(RuntimeError, "official"):
+            self.tool.update_bytes(path)
+
+    def test_phone_or_worker_changed_before_upload(self):
+        tool = self.tool
+        phone = (123, 57, 4459)
+        tool.vphoned = Mock()
+        tool.vphoned.rpc.return_value = {"boot_session_uuid": "boot"}
+        for after, instance in [((321, 58, 4459), "a"), (phone, "b")]:
+            tool.running_phone = Mock(side_effect=[phone, after])
+            tool.health = Mock(side_effect=[(tool.UPDATE, "a"), (tool.UPDATE, instance)])
+            with self.subTest(after=after), patch.dict(sys.modules, {"msvcrt": Mock()}):
+                with self.assertRaisesRegex(RuntimeError, "changed"):
+                    tool.update(self.vm, None)
+                tool.vphoned.put.assert_not_called()
+
+    def test_explicit_rejection_does_not_poll(self):
+        server = self.serve(lambda m, p, b: (400, b"invalid update", None))
+        with patch.object(self.tool, "health", side_effect=AssertionError("unexpected poll")):
+            with self.assertRaisesRegex(RuntimeError, "HTTP 400: invalid update"):
+                self.tool.apply(self.tool.UPDATE, "old")
+            server.reply = lambda m, p, b: (200, b'{"error":"declined"}', None)
+            with self.assertRaisesRegex(RuntimeError, "agent.apply_update: .*declined"):
+                self.tool.apply(self.tool.UPDATE, "old")
+        self.assertEqual(len(server.requests), 2)
+
+    def test_fallback_is_not_success(self):
+        tool = self.tool
+        tool.health = lambda: (tool.ORIGINAL, "new-instance")
+        with patch.object(vphoned, "rpc", return_value={"restarting": True}), patch.object(tool.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "fallen back"):
+                tool.apply(tool.UPDATE, "original-instance")
+
+    def test_apply_timeout_checks_health_without_repeating_the_update(self):
+        tool = self.tool
+        tool.health = Mock(side_effect=[TimeoutError(), (tool.UPDATE, "new-instance")])
+        with patch.object(vphoned, "rpc", side_effect=TimeoutError()) as rpc, \
+                patch.object(tool.time, "sleep"), redirect_stderr(io.StringIO()):
+            tool.apply(tool.UPDATE, "original-instance")
+            rpc.assert_called_once()
 
 
 class Install(Case):

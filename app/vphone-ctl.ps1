@@ -837,7 +837,8 @@ function Invoke-VphonePoll($p) {
 
 function Get-VphoneApps {
     $rows = New-Object Collections.ArrayList
-    $arguments = @{}; $seen = @{}; $pagingNote = ''
+    # vphoned enumerates all installed apps for each page. Ask for the largest page it supports.
+    $arguments = @{ limit = 1000 }; $seen = @{}; $pagingNote = ''
     for ($page = 0; $page -lt 10; $page++) {
         $r = Invoke-Vphoned 'apps.list' $arguments 5000
         $batch = $r
@@ -860,7 +861,7 @@ function Get-VphoneApps {
             if ($r.truncated) { $pagingNote = 'The app list is incomplete: the daemon returned no next_cursor.' }
             break
         }
-        $arguments = @{ cursor = $cursor }
+        $arguments.cursor = $cursor
         if ($page -eq 9) { $pagingNote = 'The app list is incomplete: stopped after 10 pages.' }
     }
     return @{ apps = @($rows | Sort-Object vphone_system, name, bundle_id); note = $pagingNote }
@@ -898,32 +899,61 @@ function Show-VphoneApps($Owner, $Found, $Later) {
     $list.Add_SelectedIndexChanged({
         $detail.Text = $list.SelectedItem | ConvertTo-Json -Depth 20
     }.GetNewClosure())
+    # Keep the list browsable during a slow request. Only the selected app owns its details.
     $open.Add_Click({
-        if (-not $list.SelectedItem) { return }
-        $detail.Text = 'Opening...'; $box = $detail
+        $app = $list.SelectedItem
+        if (-not $app -or -not $buttons.Enabled) { return }
+        $buttons.Enabled = $false
+        $detail.Text = 'Opening...'; $box = $detail; $shown = $list; $actions = $buttons
         & $Later {
             param($id)
             try { [void](Invoke-Vphoned 'screen.unlock' @{} 8000) } catch {}
-            Invoke-Vphoned 'apps.launch' @{ bundle_id = $id } | ConvertTo-Json -Depth 20
-        } @([string]$list.SelectedItem.bundle_id) {
+            # During boot the app can already be visible while the service waits for foreground
+            # information. Give the launch more time. Never send a second launch to find out.
+            $launch = $null
+            try {
+                $launch = Invoke-Vphoned 'apps.launch' @{ bundle_id = $id } 60000
+                $reply = $launch | ConvertTo-Json -Depth 20
+                if ($launch.frontmost_verified -ne $false) { return $reply }
+            } catch {
+                $reply = $_.Exception.Message
+                $cause = $_.Exception.GetBaseException()
+                if ($reply -notmatch 'app did not become frontmost' -and
+                    -not ($cause -is [Net.Sockets.SocketException] -and $cause.SocketErrorCode -eq 'TimedOut')) { throw }
+            }
+            foreach ($delay in 400, 1000) {
+                Start-Sleep -Milliseconds $delay
+                try { $front = Invoke-Vphoned 'apps.foreground' @{} 4000 } catch { break }
+                if ($front.verified -is [bool] -and $front.verified -and $front.bundle_id -ceq $id -and
+                    ($front.pid -is [int] -or $front.pid -is [long]) -and
+                    $front.pid -gt 0 -and (-not $launch.pid -or $front.pid -eq $launch.pid)) {
+                    return "In front on recheck: $id (PID $($front.pid))"
+                }
+            }
+            return "Foreground unconfirmed. Check the phone before trying again.`r`n$reply"
+        } @([string]$app.bundle_id) {
             param($r, $failed)
-            if (-not $box.IsDisposed) { $box.Text = if ($failed) { $failed } else { [string]$r } }
+            if ($box.IsDisposed) { return }
+            $actions.Enabled = $true
+            if ($shown.SelectedItem -eq $app) { $box.Text = if ($failed) { $failed } else { [string]$r } }
         }.GetNewClosure()
     }.GetNewClosure())
     $remove.Add_Click({
         $app = $list.SelectedItem
-        if (-not $app) { return }
+        if (-not $app -or -not $buttons.Enabled) { return }
         if ([Windows.Forms.MessageBox]::Show($d, "Remove $($app.bundle_id)?", 'Remove app', 'YesNo', 'Question') -ne 'Yes') { return }
-        $detail.Text = 'Removing...'; $box = $detail; $all = $rows; $shown = $list
+        $buttons.Enabled = $false
+        $detail.Text = 'Removing...'; $box = $detail; $all = $rows; $shown = $list; $actions = $buttons
         & $Later {
             param($id)
             Invoke-Vphoned 'apps.uninstall' @{ bundle_id = $id; force = $true } | ConvertTo-Json -Depth 20
         } @([string]$app.bundle_id) {
             param($r, $failed)
             if ($box.IsDisposed) { return }
-            if ($failed) { $box.Text = $failed; return }
-            $all.Remove($app); $shown.Items.Remove($app)
-            $box.Text = [string]$r
+            $actions.Enabled = $true
+            $selected = $shown.SelectedItem -eq $app
+            if (-not $failed) { $all.Remove($app); $shown.Items.Remove($app) }
+            if ($selected) { $box.Text = if ($failed) { $failed } else { [string]$r } }
         }.GetNewClosure()
     }.GetNewClosure())
     [void]$buttons.Controls.Add($open); [void]$buttons.Controls.Add($remove)
@@ -1483,6 +1513,13 @@ namespace VPhone {
         $locked = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' }).state
         if ($locked) { [void](Invoke-Vphoned 'screen.unlock') } else { [void](Invoke-Vphoned 'input.button' @{ name = 'home' }) }
     } 'Home')
+    if ($info -and $info.Id -like 'iPad*') {
+        # Windows takes Win+Tab. Let iPadOS switch apps without fetching the app list.
+        [void](& $item $mPhone 'Previous app' $null {
+            $sent = Invoke-Vphoned 'input.key' @{ name = 'cmd+tab' }
+            if (-not $sent.dispatched) { throw 'No confirmation for Command-Tab' }
+        } 'Sent Command-Tab')
+    }
     [void](& $item $mPhone '&Lock / Wake' ($K::Control -bor $K::L) {
         $off = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.hasBlankedScreen' }).state
         [void](Invoke-Vphoned 'input.button' @{ name = $(if ($off) { 'wake' } else { 'power' }) })

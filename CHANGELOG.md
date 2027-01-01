@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Added
+
+- On iPad, **Phone > Previous app** sends Command-Tab to iPadOS. It works with the original
+  control service. See [Daily use](docs/guide/daily-use.md#phone-menu).
+- [Try a newer control service on a copy](docs/command-line.md#try-a-newer-control-service-on-a-copy).
+  `tools/update-vphoned.py` can switch a running test phone between the Windows maker's vphoned
+  and vphone-cli 3.6.1's, which looks up a single app when opening it. The tool uses a local release ZIP.
+
+### Changed
+
+- **Phone > Apps...** requests larger pages so that the phone lists its apps fewer times.
+- The **Apps** dialog accepts one open or remove request at a time. A late reply no longer
+  replaces details for a different selection.
+- When iOS is slow to confirm a launch, **Apps** gives it more time and can check the
+  foreground app again without repeating the launch.
+
 ## 0.6.2 — 2026-12-31
 
 ### Added

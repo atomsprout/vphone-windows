@@ -448,6 +448,43 @@ python vphoned.py methods
 
 The trimmed profile keeps Weather by default. See [Benchmarks](benchmarks.md) for its measurement conditions.
 
+### Try a newer control service on a copy
+
+When the **Apps** dialog opens an app, it calls `apps.launch` on vphoned, the control service in iOS.
+The [newer service](https://github.com/Lakr233/vphone-cli/pull/1328) looks up the requested app directly.
+On one iPad mini, this shortened the wait when switching between two running apps.
+See the [measurements and limits](benchmarks.md#switching-between-running-apps-on-an-ipad-mini).
+
+Use a **test copy** of a phone made on Windows. The tool writes to the copy's disk. It accepts only the
+maker's 2.20.0 build with its original `.vphoned.signed` in the phone folder, and the 3.6.1 service below.
+Keep the original phone shut down. Start the copy normally and wait for the Home Screen.
+
+Get `VPhone-3.6.1.zip` from the [vphone-cli release](https://github.com/Lakr233/vphone-cli/releases/tag/3.6.1).
+From this repository, with 64-bit Python on Windows and the same `APPDATA` as the launcher, give the tool
+the running copy's folder and the local ZIP. Substitute your own paths.
+
+```powershell
+python tools/update-vphoned.py --vm PHONE_COPY --zip VPhone-3.6.1.zip
+```
+
+The tool checks the ZIP and service hashes, matches the folder to the emulator and its control port,
+and asks vphoned to update its cached copy. Only the service restarts. Wait for the result before
+using the phone controls. To check that the update survives a cold start, compare the printed
+hash with `binary_hash` after starting the copy again. For a phone on the default port, run
+
+```powershell
+python app/vphoned.py health
+```
+
+To put the original service back in the cache, run this while the copy is running.
+
+```powershell
+python tools/update-vphoned.py --vm PHONE_COPY --restore
+```
+
+This restores the executable only. For the original settings and data, go back to the original phone.
+If the service stops answering, shut the copy down from iOS before starting another phone.
+
 ## QEMU control and tools
 
 Battery state is set through QEMU's control socket: `qom-set /machine/battery charge 80` and `qom-set /machine/battery connected false`. Machine options `sound=off` and `audiodev=<id>` disable sound or choose a QEMU audio backend.
