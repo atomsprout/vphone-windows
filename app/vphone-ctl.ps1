@@ -908,7 +908,29 @@ function Show-VphoneApps($Owner, $Found, $Later) {
         & $Later {
             param($id)
             try { [void](Invoke-Vphoned 'screen.unlock' @{} 8000) } catch {}
-            Invoke-Vphoned 'apps.launch' @{ bundle_id = $id } | ConvertTo-Json -Depth 20
+            # During boot the app can already be visible while the service waits for foreground
+            # information. Give the launch more time. Never send a second launch to find out.
+            $launch = $null
+            try {
+                $launch = Invoke-Vphoned 'apps.launch' @{ bundle_id = $id } 60000
+                $reply = $launch | ConvertTo-Json -Depth 20
+                if ($launch.frontmost_verified -ne $false) { return $reply }
+            } catch {
+                $reply = $_.Exception.Message
+                $cause = $_.Exception.GetBaseException()
+                if ($reply -notmatch 'app did not become frontmost' -and
+                    -not ($cause -is [Net.Sockets.SocketException] -and $cause.SocketErrorCode -eq 'TimedOut')) { throw }
+            }
+            foreach ($delay in 400, 1000) {
+                Start-Sleep -Milliseconds $delay
+                try { $front = Invoke-Vphoned 'apps.foreground' @{} 4000 } catch { break }
+                if ($front.verified -is [bool] -and $front.verified -and $front.bundle_id -ceq $id -and
+                    ($front.pid -is [int] -or $front.pid -is [long]) -and
+                    $front.pid -gt 0 -and (-not $launch.pid -or $front.pid -eq $launch.pid)) {
+                    return "In front on recheck: $id (PID $($front.pid))"
+                }
+            }
+            return "Foreground unconfirmed. Check the phone before trying again.`r`n$reply"
         } @([string]$app.bundle_id) {
             param($r, $failed)
             if ($box.IsDisposed) { return }

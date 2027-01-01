@@ -23,6 +23,12 @@ for what was and was not checked.
 
 ## Phone menu
 
+**Open** in **Phone > Apps...** can take longer to answer than the app takes to appear, especially just
+after boot. If the launch reply is late or does not confirm the foreground app, the dialog
+can check again without opening the app a second time. **In front on recheck** means that
+iOS verified the selected app later. If you see **Foreground unconfirmed**, look at the
+phone before you try again. The app may already be open.
+
 | Item | Shortcut | Action |
 |---|---|---|
 | Install app... | Ctrl+I | Choose an unencrypted `.ipa`; see [Install apps](install-apps.md) |

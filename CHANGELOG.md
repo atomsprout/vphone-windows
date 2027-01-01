@@ -15,6 +15,8 @@
 - **Phone > Apps...** requests larger pages so that the phone lists its apps fewer times.
 - The **Apps** dialog accepts one open or remove request at a time. A late reply no longer
   replaces details for a different selection.
+- When iOS is slow to confirm a launch, **Apps** gives it more time and can check the
+  foreground app again without repeating the launch.
 
 ## 0.6.2 — 2026-12-31
 
