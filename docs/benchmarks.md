@@ -93,6 +93,28 @@ in 43 s instead of about 60 s. The saved launch times have the caveat above.
 This is a modest idle saving; trimming is offered as the command
 `vphoned.py services trimmed` and is not applied automatically.
 
+## Pausing and restoring the window
+
+On 2027-01-01, **Phone > Pause and minimize** kept an iPad mini in memory during a break.
+Windows 11, Core Ultra 9 275HX, 32 GB RAM, GeForce RTX 5070 Laptop, 0.6.2 emulator with a
+development window, six guest CPUs and 8 GB guest RAM. The copy ran iPadOS 27.0.1 (24A446)
+at 1488 x 2266 with vphoned 3.6.1.
+
+Open Settings, wait for the sidebar to finish drawing and scroll it to the top. Choose the
+menu item. Check QEMU is paused and sample its CPU time and working set once a second.
+Restore the window, wait for the clock call to return, check QEMU is running, then drag
+the sidebar with QMP and check that Settings is still in front with the original process ID.
+
+| Time paused | Host power | Median working set | Restore to clock reply | Restore to visible scroll |
+| --- | --- | ---: | ---: | ---: |
+| 10 s | AC | 7.84 GiB | 0.19 s | 0.87 s |
+| 600 s | AC, then battery | 9.43 GiB | 0.16 s | 0.88 s |
+
+One run per row. The last column includes the status check and about half a second of dragging.
+Over the ten-minute pause QEMU used an average of 0.0022 logical cores. Another attempt was
+interrupted by a window restore after about 329 seconds. These checks cover returning to
+a running emulator. They do not measure a cold boot or a Windows sleep and wake cycle.
+
 ## Normal and optimized builds
 
 These four runs use the fixed `tools/bench.py`: iOS 27.0.1, 8 guest CPUs, six minutes
